@@ -1,0 +1,22 @@
+# Market data — never commit (no redistribution rights assumed)
+backend/data/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Node
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Env / editor
+.env
+.env.*
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+.claude/settings.local.json
