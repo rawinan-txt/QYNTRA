@@ -20,6 +20,7 @@ class SizingIn(BaseModel):
     lots: float = 0.10
     risk_percent: float = 1.0
     percent: float = 100.0
+    max_leverage: float = Field(100.0, ge=1, le=500)
 
     @model_validator(mode="after")
     def _active_field_range(self):

@@ -19,6 +19,8 @@ def sharpe_ratio(ts, equity) -> float | None:
     n = len(e)
     if n < 3:
         return None
+    if (e <= 0).any():  # returns are meaningless once equity reaches zero (sign flips): undefined
+        return None
     years = (ts[-1] - ts[0]) / YEAR_S
     if years <= 0:
         return None
@@ -30,7 +32,8 @@ def sharpe_ratio(ts, equity) -> float | None:
 
 
 def compute_metrics(ts, equity, trades: list[dict], initial_capital: float,
-                    bars_in_position: int, skipped_entries: int) -> dict:
+                    bars_in_position: int, skipped_entries: int, capped_entries: int = 0,
+                    stopped_out: bool = False) -> dict:
     e = np.asarray(equity, dtype=float)
     n = len(e)
     final = float(e[-1])
@@ -65,4 +68,6 @@ def compute_metrics(ts, equity, trades: list[dict], initial_capital: float,
         "total_commission_usd": sum(t["commission"] for t in trades),
         "exposure_pct": bars_in_position / n * 100.0 if n else 0.0,
         "skipped_entries": skipped_entries,
+        "capped_entries": capped_entries,
+        "stopped_out": bool(stopped_out or (e <= 0).any()),
     }

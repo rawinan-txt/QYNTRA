@@ -44,8 +44,10 @@ def assumptions(req: BacktestRequest, params: dict) -> list[str]:
         "percent_equity": f"Position size: {s.percent:g}% of equity at the fill-bar open, rounded down to 0.01 lots; entries below 0.01 lots are skipped.",
     }[s.mode])
     out += [
+        f"Order size capped at {s.max_leverage:g}x leverage (notional / equity at entry) and 100 lots; capped orders are counted.",
+        "Stop-out: if equity would reach 0, the position is liquidated at that price (or the open on a gap) and trading halts.",
         f"Direction: {req.direction}. One position at a time; initial capital {req.initial_capital:g} USD.",
-        "1 lot = 100 oz. No swap, financing, margin or liquidity limits.",
+        "1 lot = 100 oz. No swap or financing; no margin model other than the leverage cap and stop-out.",
         "Historical simulation only. Past performance does not guarantee future results.",
     ]
     return out
@@ -69,9 +71,10 @@ def run(req: BacktestRequest, strat: Strategy, params: dict, df: pd.DataFrame,
         sizing_mode=req.sizing.mode, lots=req.sizing.lots, risk_percent=req.sizing.risk_percent,
         percent=req.sizing.percent, spread=req.costs.spread, slippage=req.costs.slippage,
         commission_per_lot=req.costs.commission_per_lot,
-        stop_loss=req.risk.stop_loss, take_profit=req.risk.take_profit)
+        stop_loss=req.risk.stop_loss, take_profit=req.risk.take_profit, max_leverage=req.sizing.max_leverage)
     res = run_engine(ts, o, h, l, c, target, cfg)
-    m = compute_metrics(ts, res.equity, res.trades, cfg.initial_capital, res.bars_in_position, res.skipped_entries)
+    m = compute_metrics(ts, res.equity, res.trades, cfg.initial_capital, res.bars_in_position, res.skipped_entries,
+                        res.capped_entries, res.stopped_out)
     dd = drawdown_series(res.equity)
 
     money = ("initial_capital", "final_equity", "net_profit_usd", "max_drawdown_usd", "avg_trade_usd", "avg_win_usd",

@@ -1,6 +1,8 @@
 """Metrics tests on tiny hand-written equity series."""
 import math
 
+import numpy as np
+
 import pytest
 
 from goldquant.backtest.metrics import compute_metrics, drawdown_series, sharpe_ratio
@@ -53,3 +55,16 @@ def test_cagr_over_a_year():
     year = 365.25 * 86400
     m = compute_metrics([0, year / 2, year * 2], [100, 120, 121], [], 100, 0, 0)
     assert m["cagr_pct"] == A((math.sqrt(1.21) - 1) * 100)  # 10.0
+
+
+def test_sharpe_undefined_once_equity_non_positive():
+    # D1 regression: [100, 50, -10, -20, -40] used to give a POSITIVE Sharpe (+0.237) via sign flips.
+    ts = np.array([0, 1, 2, 3, 4]) * 86400 * 30
+    assert sharpe_ratio(ts, np.array([100, 50, -10, -20, -40.0])) is None
+    assert sharpe_ratio(ts, np.array([100, 50, 0.0, 10, 20])) is None
+
+
+def test_metrics_flag_stopped_out():
+    ts = np.array([0, 1, 2]) * 86400
+    m = compute_metrics(ts, np.array([100.0, 50.0, -5.0]), [], 100.0, 0, 0)
+    assert m["stopped_out"] is True and m["sharpe_ratio"] is None and m["capped_entries"] == 0

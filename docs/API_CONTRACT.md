@@ -1,4 +1,4 @@
-# GoldQuant Lab — API Contract v1.1
+# GoldQuant Lab — API Contract v1.2
 
 Owner: Lead Architect. Changes require Lead approval and a version note at the bottom.
 
@@ -157,7 +157,7 @@ Request body (every field except `strategy.id` is optional; defaults shown):
   "strategy": { "id": "ema_cross", "params": { "fast": 20, "slow": 50 } },
   "direction": "both",
   "initial_capital": 10000,
-  "sizing": { "mode": "fixed_lots", "lots": 0.10, "risk_percent": 1.0, "percent": 100 },
+  "sizing": { "mode": "fixed_lots", "lots": 0.10, "risk_percent": 1.0, "percent": 100, "max_leverage": 100 },
   "costs": { "spread": 0.30, "slippage": 0.10, "commission_per_lot": 3.50 },
   "risk": { "stop_loss": null, "take_profit": null }
 }
@@ -171,6 +171,7 @@ Request body (every field except `strategy.id` is optional; defaults shown):
 | `direction` | `both` \| `long_only` \| `short_only` |
 | `initial_capital` | 100 .. 100,000,000 USD |
 | `sizing.mode` | `fixed_lots` (uses `lots`, 0.01..100) \| `risk_percent` (uses `risk_percent`, 0.01..100; **requires `risk.stop_loss`**) \| `percent_equity` (uses `percent`, 1..1000). Fields of other modes are ignored |
+| `sizing.max_leverage` | 1..500 (v1.2). Orders are capped to this notional ÷ equity and to 100 lots; see `metrics.capped_entries` |
 | `costs.*` | each ≥ 0; `spread`, `slippage` ≤ 50 USD/oz; `commission_per_lot` ≤ 1000 USD |
 | `risk.stop_loss`, `risk.take_profit` | null or > 0 and ≤ 10,000 (USD per oz distance from entry fill) |
 Any malformed body or field-rule violation not covered above → `INVALID_PARAMS` (400). Fewer than `max(warm-up + 2, 3)` candles in range → `INSUFFICIENT_DATA` (400). No dataset → `NO_DATA`.
@@ -194,7 +195,8 @@ Response 200:
     "win_rate_pct": 42.86, "profit_factor": 1.35,
     "avg_trade_usd": 29.39, "avg_win_usd": 210.1, "avg_loss_usd": -106.2,
     "largest_win_usd": 640.0, "largest_loss_usd": -300.5,
-    "total_commission_usd": 29.4, "exposure_pct": 61.2, "skipped_entries": 0
+    "total_commission_usd": 29.4, "exposure_pct": 61.2, "skipped_entries": 0,
+    "capped_entries": 0, "stopped_out": false
   },
   "equity": [ { "t": 1672689600, "equity": 10000.0, "drawdown_pct": 0.0 } ],
   "trades": [
@@ -216,11 +218,12 @@ Response 200:
 }
 ```
 - `equity`: one point per candle in range, ascending `t` (candle open time); equity is marked at that candle's **close**. Money rounded to 2 decimals, `drawdown_pct` to 4.
-- `trades`: ascending by `entry_t`. Times are candle open epoch seconds: `signal_t` = the candle whose close produced the signal (null for none); `entry_t` / `exit_t` = the candle in which the fill happened. Prices are cost-inclusive fill prices (3 decimals). `side` ∈ `long|short`. `exit_reason` ∈ `signal|stop_loss|take_profit|end_of_data`. `stop_loss` / `take_profit` = absolute price levels or null. `return_pct = net_pnl / equity_at_entry × 100`.
-- `metrics`: ratios are null when undefined (see BACKTESTING.md §8). `max_drawdown_pct` ≤ 0. `largest_loss_usd` / `avg_loss_usd` ≤ 0 (null if no losers).
+- `trades`: ascending by `entry_t`. Times are candle open epoch seconds: `signal_t` = the candle whose close produced the signal (null for none); `entry_t` / `exit_t` = the candle in which the fill happened. Prices are cost-inclusive fill prices (3 decimals). `side` ∈ `long|short`. `exit_reason` ∈ `signal|stop_loss|take_profit|end_of_data|stop_out` (`stop_out` added v1.2). `stop_loss` / `take_profit` = absolute price levels or null. `return_pct = net_pnl / equity_at_entry × 100`.
+- `metrics`: ratios are null when undefined (see BACKTESTING.md §8; `sharpe_ratio` is null whenever equity touched 0). `stopped_out` (bool) and `capped_entries` (int) added v1.2. `max_drawdown_pct` ≤ 0. `largest_loss_usd` / `avg_loss_usd` ≤ 0 (null if no losers).
 - `assumptions`: human-readable strings the UI must display, generated from the actual config values.
 - `id`: opaque string, unique per run.
 
 ## Versioning
 - v1.0 (2026-12-03): initial contract.
 - v1.1 (2026-12-03): backtesting — `GET /api/v1/strategies`, `POST /api/v1/backtests`; error codes `INVALID_STRATEGY`, `INVALID_PARAMS`, `INSUFFICIENT_DATA`; CORS allows POST. Methodology in `docs/BACKTESTING.md`.
+- v1.2 (2026-12-03): audit fixes — `sizing.max_leverage`, `metrics.capped_entries`, `metrics.stopped_out`, `exit_reason: stop_out`; Sharpe null once equity ≤ 0. Additive, backward-compatible.

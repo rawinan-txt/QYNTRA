@@ -8,6 +8,7 @@ import numpy as np
 
 CONTRACT_SIZE = 100.0
 LOT_STEP = 0.01
+MAX_LOTS = 100.0  # absolute per-order cap (docs/BACKTESTING.md section 7)
 
 
 @dataclass(frozen=True)
@@ -23,6 +24,7 @@ class EngineConfig:
     commission_per_lot: float = 3.50
     stop_loss: float | None = None     # USD/oz distance from entry fill
     take_profit: float | None = None
+    max_leverage: float = 100.0        # notional / equity cap at entry (section 7)
 
 
 @dataclass
@@ -31,6 +33,8 @@ class EngineResult:
     equity: np.ndarray
     bars_in_position: int
     skipped_entries: int
+    capped_entries: int = 0
+    stopped_out: bool = False
 
 
 def apply_direction(target, direction: str) -> np.ndarray:
@@ -55,12 +59,15 @@ class _Sim:
         self.entry_i = -1
         self.sig_i: int | None = None
         self.sl = self.tp = None
+        self.so = None          # stop-out trigger level on the BID scale (equity would reach 0)
         self.trades: list[dict] = []
         self.skipped = 0
+        self.capped = 0
+        self.halted = False     # set after a stop-out: no further entries
 
     def open(self, j: int, d: int, open_px: float, sig_i: int | None) -> None:
         c = self.cfg
-        if self.cash <= 0:  # ruin rule
+        if self.cash <= 0 or self.halted:  # ruin rule
             return
         if c.sizing_mode == "fixed_lots":
             raw = c.lots
@@ -69,6 +76,10 @@ class _Sim:
         else:
             raw = self.cash * c.percent / 100.0 / (open_px * CONTRACT_SIZE)
         lots = floor_lots(raw)
+        cap = min(MAX_LOTS, floor_lots(self.cash * c.max_leverage / (open_px * CONTRACT_SIZE)))
+        if lots > cap + 1e-12:
+            lots = cap
+            self.capped += 1
         if lots < LOT_STEP - 1e-12:
             self.skipped += 1
             return
@@ -81,6 +92,9 @@ class _Sim:
         sl, tp = c.stop_loss, c.take_profit
         self.sl = None if sl is None else self.entry - d * sl
         self.tp = None if tp is None else self.entry + d * tp
+        # Stop-out: BID level at which mark-to-market equity reaches 0 (long marked at bid, short at ask).
+        cushion = self.cash / self.qty
+        self.so = self.entry - cushion if d > 0 else self.entry + cushion - c.spread
 
     def close(self, j: int, bid_price: float, reason: str, slip: bool) -> None:
         c = self.cfg
@@ -103,10 +117,23 @@ class _Sim:
             "bars_held": j - self.entry_i,
         })
         self.side = 0
-        self.sl = self.tp = None
+        self.sl = self.tp = self.so = None
+        if reason == "stop_out":
+            self.halted = True
+
+    def stop_level(self) -> tuple[float | None, str]:
+        """Effective protective stop on the BID scale: the tighter of SL and stop-out. Returns (level, reason)."""
+        sl_bid = None if self.sl is None else (self.sl if self.side > 0 else self.sl - self.cfg.spread)
+        if sl_bid is None:
+            return self.so, "stop_out"
+        if self.side > 0:
+            return (sl_bid, "stop_loss") if sl_bid >= self.so else (self.so, "stop_out")
+        return (sl_bid, "stop_loss") if sl_bid <= self.so else (self.so, "stop_out")
 
 
-def run_engine(ts, o, h, l, c, target, cfg: EngineConfig) -> EngineResult:
+def run_engine(ts, o, h, l, c, target, cfg: EngineConfig, initial_target: int = 0) -> EngineResult:
+    """initial_target: strategy target on the bar *before* ts[0] (from warm-up history). Only transitions
+    away from it trigger orders, so an evaluation window never enters mid-signal (docs/RESEARCH.md)."""
     n = len(ts)
     if not (len(o) == len(h) == len(l) == len(c) == len(target) == n):
         raise ValueError("array length mismatch")
@@ -119,7 +146,7 @@ def run_engine(ts, o, h, l, c, target, cfg: EngineConfig) -> EngineResult:
     equity = np.empty(n)
     in_pos = 0
     pending: tuple[int, int] | None = None  # (desired side, signal bar)
-    prev = 0
+    prev = int(apply_direction([initial_target], cfg.direction)[0])
     for j in range(n):
         opened_now = False
         # 1. pending orders at open[j]
@@ -132,34 +159,31 @@ def run_engine(ts, o, h, l, c, target, cfg: EngineConfig) -> EngineResult:
                 if d != 0:
                     sim.open(j, d, o[j], sig)
                     opened_now = sim.side != 0
-        # 2. gap check (positions opened before this bar)
+        # 2. gap check (positions opened before this bar). Stops are compared on the BID scale.
         if sim.side != 0 and not opened_now:
+            stop, why = sim.stop_level()
             if sim.side > 0:
-                if sim.sl is not None and o[j] <= sim.sl:
-                    sim.close(j, o[j], "stop_loss", True)
+                if o[j] <= stop:
+                    sim.close(j, o[j], why, True)
                 elif sim.tp is not None and o[j] >= sim.tp:
                     sim.close(j, o[j], "take_profit", True)
             else:
-                ask = o[j] + sp
-                if sim.sl is not None and ask >= sim.sl:
-                    sim.close(j, o[j], "stop_loss", True)
-                elif sim.tp is not None and ask <= sim.tp:
+                if o[j] >= stop:
+                    sim.close(j, o[j], why, True)
+                elif sim.tp is not None and o[j] + sp <= sim.tp:
                     sim.close(j, o[j], "take_profit", True)
-        # 3. intrabar SL/TP (SL first)
+        # 3. intrabar stop / TP (stop first when both are touched)
         if sim.side != 0:
+            stop, why = sim.stop_level()
             if sim.side > 0:
-                sl_hit = sim.sl is not None and l[j] <= sim.sl
-                tp_hit = sim.tp is not None and h[j] >= sim.tp
-                if sl_hit:
-                    sim.close(j, sim.sl, "stop_loss", True)
-                elif tp_hit:
+                if l[j] <= stop:
+                    sim.close(j, stop, why, True)
+                elif sim.tp is not None and h[j] >= sim.tp:
                     sim.close(j, sim.tp, "take_profit", False)
             else:
-                sl_hit = sim.sl is not None and h[j] + sp >= sim.sl
-                tp_hit = sim.tp is not None and l[j] + sp <= sim.tp
-                if sl_hit:
-                    sim.close(j, sim.sl - sp, "stop_loss", True)
-                elif tp_hit:
+                if h[j] >= stop:
+                    sim.close(j, stop, why, True)
+                elif sim.tp is not None and l[j] + sp <= sim.tp:
                     sim.close(j, sim.tp - sp, "take_profit", False)
         # 4. mark to market
         if sim.side > 0:
@@ -177,4 +201,4 @@ def run_engine(ts, o, h, l, c, target, cfg: EngineConfig) -> EngineResult:
     if sim.side != 0:  # end of data: close at last close, spread but no slippage
         sim.close(n - 1, c[n - 1], "end_of_data", False)
         equity[n - 1] = sim.cash
-    return EngineResult(sim.trades, equity, in_pos, sim.skipped)
+    return EngineResult(sim.trades, equity, in_pos, sim.skipped, sim.capped, sim.halted)

@@ -17,7 +17,7 @@ Owner: Lead Architect. This document defines the **quantitative rules** of the e
 | Lot step / minimum | 0.01 lot (1 oz) |
 | P&L | `(exit_price − entry_price) × qty_oz × dir`, where `dir = +1` long and `−1` short; `qty_oz = lots × 100` |
 | Account currency | USD |
-| Leverage / margin | Not modelled. No margin calls and no financing/swap. If equity ≤ 0 the engine opens no new positions ("ruin") |
+| Leverage / margin | No financing/swap. Entry size is capped by `max_leverage` (default 100×, notional ÷ equity) and 100 lots (§7). **Stop-out** at zero equity (§6.1). If equity ≤ 0 no new positions are opened ("ruin") |
 
 ## 3. Strategy interface
 A strategy is a **pure, causal** function from candles to a *target position* series:
@@ -83,7 +83,12 @@ Defaults: `spread = 0.30`, `slippage = 0.10`, `commission_per_lot = 3.50` (per l
 - **Conflict rule (deterministic, pessimistic):** if both SL and TP are touched within the same bar, **SL is assumed to fill first**. TP is never assumed when SL is also touched.
 - Fill: at the level (SL pays slippage; TP does not). Gap opens fill at the open (§4 step 2).
 
-## 7. Position sizing (lots rounded **down** to 0.01; if the result is < 0.01 the entry is skipped and counted in `skipped_entries`)
+### 6.1 Stop-out (added v1.2 after the Phase 3 audit)
+- When a position opens, the engine computes the **BID level where mark-to-market equity reaches 0**: long `entry − cash/qty`, short `entry + cash/qty − spread` (the ask then equals `entry + cash/qty`). `cash` is the cash after the entry commission.
+- It behaves like a protective stop. The **tighter** of the SL and the stop-out is the effective stop (same gap, intrabar and stop-first rules, with slippage). `exit_reason = "stop_out"`.
+- After a stop-out, **trading halts** for the rest of the run. Final equity can be slightly negative (slippage, gaps, exit commission). This is reported, not hidden.
+
+## 7. Position sizing (lots rounded **down** to 0.01, then capped at `min(100, floor(equity × max_leverage ÷ (open × 100)))` and counted in `capped_entries`; if the result is < 0.01 the entry is skipped and counted in `skipped_entries`)
 | Mode | Lots |
 |------|------|
 | `fixed_lots` | `lots` (0.01..100) |
@@ -97,10 +102,10 @@ Defaults: `spread = 0.30`, `slippage = 0.10`, `commission_per_lot = 3.50` (per l
 - `drawdown_pct[i] = (equity[i] / max(equity[0..i]) − 1) × 100` (≤ 0).
 - `total_return_pct = (final_equity / initial_capital − 1) × 100`.
 - `max_drawdown_pct = min(drawdown_pct)` (≤ 0). `max_drawdown_usd` = the largest peak-to-trough drop in USD.
-- **Sharpe ratio** (annualized, risk-free = 0): per-bar returns `r_i = equity[i]/equity[i−1] − 1`. `Sharpe = mean(r)/std(r, ddof=1) × √(bars_per_year)`, where `bars_per_year = (n_bars − 1) / years` and `years = (ts_last − ts_first) / (365.25·86400)`. Null if fewer than 3 bars or `std = 0`.
+- **Sharpe ratio** (annualized, risk-free = 0): per-bar returns `r_i = equity[i]/equity[i−1] − 1`. `Sharpe = mean(r)/std(r, ddof=1) × √(bars_per_year)`, where `bars_per_year = (n_bars − 1) / years` and `years = (ts_last − ts_first) / (365.25·86400)`. Null if fewer than 3 bars, `std = 0`, or **equity ever ≤ 0** (returns change sign across zero and become meaningless). `stopped_out` = true when that happens.
 - `win_rate_pct` = trades with `net_pnl > 0` ÷ total trades × 100 (null if 0 trades).
 - `profit_factor` = Σ positive net_pnl ÷ |Σ negative net_pnl|. Null if there are no losing trades.
-- Also: `total_trades`, `winning_trades`, `losing_trades`, `avg_trade_usd`, `avg_win_usd`, `avg_loss_usd`, `largest_win_usd`, `largest_loss_usd`, `total_commission_usd`, `exposure_pct` (% of bars with an open position at the close), `skipped_entries`, `cagr_pct` (null if the span is < 30 days).
+- Also: `total_trades`, `winning_trades`, `losing_trades`, `avg_trade_usd`, `avg_win_usd`, `avg_loss_usd`, `largest_win_usd`, `largest_loss_usd`, `total_commission_usd`, `exposure_pct` (% of bars with an open position at the close), `skipped_entries`, `capped_entries`, `stopped_out`, `cagr_pct` (null if the span is < 30 days or final equity ≤ 0).
 
 ## 9. Known simplifications (shown to the user)
-BID-only data with a constant modelled spread. No swap/financing, margin or liquidity limits. Fills always succeed at the modelled price. Intrabar path unknown → SL-first rule. One position at a time. Fixed slippage. Past results are not indicative of future results.
+BID-only data with a constant modelled spread. No swap/financing or liquidity limits; the margin model is only the leverage cap plus the zero-equity stop-out. Fills always succeed at the modelled price. Intrabar path unknown → SL-first rule. One position at a time. Fixed slippage. Past results are not indicative of future results.

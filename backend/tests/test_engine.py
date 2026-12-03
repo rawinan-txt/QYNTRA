@@ -188,12 +188,76 @@ def test_sizing_fixed_lots_floor():
     assert go([flat(2000)] * 5, [0, 1, 1, 1, 1], lots=0.07).trades[0]["lots"] == A(0.07)
 
 
-def test_ruin_stops_new_entries():
-    # capital 100, 1 lot (100 oz): entry 2000.4, cash 100-3.5 = 96.5 ; exit open bar5 1990-0.1=1989.9
-    # gross (1989.9-2000.4)*100 = -1050 ; cash = 96.5-1050-3.5 = -957 -> ruin, re-entry at bar6 skipped
-    bars = [flat(2000)] * 4 + [flat(1990)] * 5
-    r = go(bars, [0, 1, 1, 1, 0, 1, 1, 1, 1], initial_capital=100, lots=1.0)
-    assert len(r.trades) == 1 and r.equity[-1] == A(-957.0)
+# ---- Lead audit regressions (Phase 3 step 1): stop-out, leverage cap, Sharpe sign flip, initial_target ----
+
+def test_stop_out_liquidates_at_zero_equity_and_halts():
+    # D2. capital 1000, 1 lot (100 oz), leverage cap raised to 500 so the order is allowed (200x).
+    # entry bar2 open 2000 -> 2000.4 ; cash 1000-3.5 = 996.5 ; cushion 996.5/100 = 9.965 -> stop-out bid 1990.435
+    # bar3 low 1985 <= 1990.435 -> fill 1990.435-0.1 = 1990.335 ; gross (1990.335-2000.4)*100 = -1006.5
+    # cash 996.5-1006.5-3.5 = -13.5 ; later long signal (bar5) is NOT taken: trading halted.
+    bars = [flat(2000)] * 3 + [(2000, 2001, 1985, 1995)] + [flat(1995)] * 4
+    r = go(bars, [0, 1, 1, 1, 0, 1, 1, 1], initial_capital=1000, lots=1.0, max_leverage=500)
+    assert len(r.trades) == 1 and r.stopped_out
+    t = r.trades[0]
+    assert t["exit_reason"] == "stop_out" and t["exit_price"] == A(1990.335) and t["gross_pnl"] == A(-1006.5)
+    assert r.equity[-1] == A(-13.5)
+
+
+def test_stop_out_gap_fills_at_open():
+    # bar3 opens 1980, below stop-out 1990.435 -> fill 1980-0.1 = 1979.9 ; gross (1979.9-2000.4)*100 = -2050
+    # cash 996.5-2050-3.5 = -1057
+    bars = [flat(2000)] * 3 + [flat(1980)] * 2
+    r = go(bars, [0, 1, 1, 1, 1], initial_capital=1000, lots=1.0, max_leverage=500)
+    assert r.trades[0]["exit_reason"] == "stop_out" and r.trades[0]["exit_price"] == A(1979.9)
+    assert r.equity[-1] == A(-1057.0)
+
+
+def test_short_stop_out_uses_ask():
+    # short entry 2000-0.1 = 1999.9 ; cash 996.5 ; ask level 1999.9+9.965 = 2009.865 -> bid trigger 2009.565
+    # bar3 high 2015 -> fill 2009.565+0.3+0.1 = 2009.965 ; gross (1999.9-2009.965)*100 = -1006.5
+    bars = [flat(2000)] * 3 + [(2000, 2015, 1999, 2005)] + [flat(2005)]
+    r = go(bars, [0, -1, -1, -1, -1], initial_capital=1000, lots=1.0, max_leverage=500)
+    t = r.trades[0]
+    assert t["exit_reason"] == "stop_out" and t["exit_price"] == A(2009.965) and t["gross_pnl"] == A(-1006.5)
+
+
+def test_tighter_of_stop_loss_and_stop_out_wins():
+    # SL 5 (level 1995.4) is tighter than stop-out 1990.435 -> stop_loss at 1995.4-0.1 = 1995.3
+    bars = [flat(2000)] * 3 + [(2000, 2001, 1985, 1995)] + [flat(1995)]
+    r = go(bars, [0, 1, 1, 1, 1], initial_capital=1000, lots=1.0, max_leverage=500, stop_loss=5.0)
+    assert r.trades[0]["exit_reason"] == "stop_loss" and r.trades[0]["exit_price"] == A(1995.3)
+    # SL 50 (1950.4) is looser than the stop-out -> stop_out
+    r = go(bars, [0, 1, 1, 1, 1], initial_capital=1000, lots=1.0, max_leverage=500, stop_loss=50.0)
+    assert r.trades[0]["exit_reason"] == "stop_out"
+
+
+def test_leverage_cap_limits_order_size_and_counts_it():
+    # D3. cap = floor(10000*100 / (2000*100)) = 5 lots
+    bars = [flat(2000)] * 4
+    r = go(bars, [0, 1, 1, 1], lots=100.0)
+    assert r.trades[0]["lots"] == A(5.0) and r.capped_entries == 1
+    # risk_percent 100% with a 0.01 stop: raw 10000/(0.01*100) = 10000 lots -> capped to 5
+    r = go(bars, [0, 1, 1, 1], sizing_mode="risk_percent", risk_percent=100.0, stop_loss=0.01)
+    assert r.trades[0]["lots"] == A(5.0) and r.capped_entries == 1
+    # within the cap: untouched
+    r = go(bars, [0, 1, 1, 1], lots=0.1)
+    assert r.trades[0]["lots"] == A(0.1) and r.capped_entries == 0
+
+
+def test_absolute_max_lots():
+    # percent_equity 1000% of 100M at 2000: raw 5000 lots, leverage cap 50000 -> absolute cap 100 lots
+    r = go([flat(2000)] * 4, [0, 1, 1, 1], initial_capital=100_000_000, sizing_mode="percent_equity", percent=1000.0)
+    assert r.trades[0]["lots"] == A(100.0) and r.capped_entries == 1
+
+
+def test_initial_target_suppresses_mid_signal_entry():
+    # window opens while the strategy is already long: no transition -> no trade
+    bars = [flat(2000)] * 4
+    ts = [T0 + i * H for i in range(4)]
+    o = h = l = c = [2000.0] * 4
+    assert run_engine(ts, o, h, l, c, [1, 1, 1, 1], EngineConfig(), initial_target=1).trades == []
+    # default initial_target=0 treats bar0's +1 as a transition -> entry at bar1 open
+    assert len(run_engine(ts, o, h, l, c, [1, 1, 1, 1], EngineConfig()).trades) == 1
 
 
 def test_mark_to_market_uses_bid_for_long_ask_for_short():
