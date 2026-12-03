@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import type { ApiError } from '../../api/client'
-import { TIMEFRAMES, type SizingMode, type StrategyInfo, type TradeDirection } from '../../api/types'
+import { TIMEFRAMES, type StrategyInfo, type TradeDirection } from '../../api/types'
 import {
   buildRequest,
   defaultForm,
@@ -9,6 +9,7 @@ import {
   type BacktestForm,
 } from '../../lib/backtestForm'
 import type { BacktestRequest } from '../../api/types'
+import { BaseFields } from './BaseFields'
 import { ErrorText, Field, NumberInput, SectionTitle, Select } from './formControls'
 
 interface Props {
@@ -24,12 +25,6 @@ const DIRECTIONS: { value: TradeDirection; label: string }[] = [
   { value: 'long_only', label: 'Long only' },
   { value: 'short_only', label: 'Short only' },
 ]
-const SIZING: { value: SizingMode; label: string }[] = [
-  { value: 'fixed_lots', label: 'Fixed lots' },
-  { value: 'risk_percent', label: 'Risk % of equity (needs SL)' },
-  { value: 'percent_equity', label: '% of equity' },
-]
-
 export function ConfigPanel({ strategies, running, error, onRun, onCancel }: Props) {
   const [form, setForm] = useState<BacktestForm>(() => defaultForm(strategies))
   const [submitted, setSubmitted] = useState(false)
@@ -126,60 +121,7 @@ export function ConfigPanel({ strategies, running, error, onRun, onCancel }: Pro
         <p className="text-[10px] text-faint">Leave dates empty to use the full stored history.</p>
       </section>
 
-      <section className="flex flex-col gap-2">
-        <SectionTitle>Capital &amp; sizing</SectionTitle>
-        <Field label="Initial capital (USD)" error={shown('capital')}>
-          <NumberInput value={form.capital} onChange={(v) => set('capital', v)} min={100} step={100} invalid={!!shown('capital')} name="capital" />
-        </Field>
-        <Select
-          label="Position sizing"
-          value={form.sizingMode}
-          onChange={(v) => set('sizingMode', v as SizingMode)}
-          options={SIZING}
-        />
-        {form.sizingMode === 'fixed_lots' && (
-          <Field label="Lots (1 lot = 100 oz)" error={shown('lots')}>
-            <NumberInput value={form.lots} onChange={(v) => set('lots', v)} min={0.01} max={100} step={0.01} invalid={!!shown('lots')} name="lots" />
-          </Field>
-        )}
-        {form.sizingMode === 'risk_percent' && (
-          <Field label="Risk per trade (%)" error={shown('riskPercent')}>
-            <NumberInput value={form.riskPercent} onChange={(v) => set('riskPercent', v)} min={0.01} max={100} step={0.1} invalid={!!shown('riskPercent')} name="riskPercent" />
-          </Field>
-        )}
-        {form.sizingMode === 'percent_equity' && (
-          <Field label="Equity per trade (%)" error={shown('percent')}>
-            <NumberInput value={form.percent} onChange={(v) => set('percent', v)} min={1} max={1000} step={1} invalid={!!shown('percent')} name="percent" />
-          </Field>
-        )}
-      </section>
-
-      <section className="flex flex-col gap-2">
-        <SectionTitle>Costs (USD)</SectionTitle>
-        <div className="grid grid-cols-3 gap-2">
-          <Field label="Spread /oz" error={shown('spread')}>
-            <NumberInput value={form.spread} onChange={(v) => set('spread', v)} min={0} max={50} step={0.05} invalid={!!shown('spread')} name="spread" />
-          </Field>
-          <Field label="Slippage /oz" error={shown('slippage')}>
-            <NumberInput value={form.slippage} onChange={(v) => set('slippage', v)} min={0} max={50} step={0.05} invalid={!!shown('slippage')} name="slippage" />
-          </Field>
-          <Field label="Comm. /lot" error={shown('commission')}>
-            <NumberInput value={form.commission} onChange={(v) => set('commission', v)} min={0} max={1000} step={0.5} invalid={!!shown('commission')} name="commission" />
-          </Field>
-        </div>
-      </section>
-
-      <section className="flex flex-col gap-2">
-        <SectionTitle>Risk (optional, USD/oz from entry)</SectionTitle>
-        <div className="grid grid-cols-2 gap-2">
-          <Field label="Stop loss" error={shown('stopLoss')}>
-            <NumberInput value={form.stopLoss} onChange={(v) => set('stopLoss', v)} min={0} step={1} placeholder="none" invalid={!!shown('stopLoss')} name="stopLoss" />
-          </Field>
-          <Field label="Take profit" error={shown('takeProfit')}>
-            <NumberInput value={form.takeProfit} onChange={(v) => set('takeProfit', v)} min={0} step={1} placeholder="none" invalid={!!shown('takeProfit')} name="takeProfit" />
-          </Field>
-        </div>
-      </section>
+      <BaseFields value={form} errors={errors} onChange={(patch) => setForm((f) => ({ ...f, ...patch }))} />
 
       {error && (
         <div role="alert" className="rounded border border-down/50 bg-down/10 p-2 text-[11px] leading-4 text-text">

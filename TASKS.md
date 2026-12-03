@@ -53,3 +53,26 @@ Spec: `docs/BACKTESTING.md` (methodology), `docs/API_CONTRACT.md` v1.1 (wire for
 - [x] P2-F4 Buy/Sell markers on the existing chart
 - [x] P2-F5 Loading / error / empty states, responsive layout
 - [x] P2-F6 Vitest tests
+
+# Tasks — Phase 3: Optimization & Overfitting Research (2026-12-03 → 12-08)
+Spec: `docs/RESEARCH.md` (methodology), `docs/API_CONTRACT.md` v1.3 "Research".
+
+## Lead (Opus 5.5)
+- [x] P3-L1 Phase 2 quant audit: independent rebuild of EMA20/50 H4; fixed D1 Sharpe sign flip, D2 stop-out, D3 leverage cap (`b0e679b`)
+- [x] P3-L2 Research methodology + contract v1.3
+- [x] P3-L3 Coordinate team; review; independent verification of splits, folds, leakage, selection
+- [x] P3-L4 Integration + e2e on the real dataset; Phase 1/2 regression; docs; commit
+
+## Quant Research Engineer (Sonnet 5.5) — `backend/**`
+- [x] P3-B1 Grid generation + validation + limits; indicator caching (equivalence-tested)
+- [x] P3-B2 Segment evaluation (prefix + initial_target), chronological split, optimize flow, selection, degradation, stability
+- [x] P3-B3 Walk-forward (rolling/expanding), stitched OOS, aggregates
+- [x] P3-B4 Job manager (single worker, cancel, budget, progress, last-10, local JSON) + endpoints
+- [x] P3-B5 Tests incl. holdout isolation, fold boundaries, determinism, look-ahead
+
+## Frontend Research Engineer (Sonnet 5.5) — `frontend/**`
+- [x] P3-F1 Phase 2 follow-up: `stop_out` exit reason, `stopped_out`/`capped_entries` metrics, `max_leverage` input
+- [x] P3-F2 Research workspace: config, strategy, grid ranges with live combo count, controls, run/poll/cancel/progress
+- [x] P3-F3 Leaderboard, parameter heatmap, Train/Val/Test comparison + equity, degradation & stability
+- [x] P3-F4 Walk-forward fold table, stitched OOS equity, aggregates; assumptions/limitations
+- [x] P3-F5 States, responsive, tests

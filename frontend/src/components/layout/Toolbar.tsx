@@ -1,7 +1,11 @@
 import { useEffect } from 'react'
 import { TIMEFRAMES, type Timeframe } from '../../api/types'
 
+export type Workspace = 'terminal' | 'research'
+
 interface Props {
+  workspace: Workspace
+  onWorkspace: (w: Workspace) => void
   timeframe: Timeframe
   onTimeframe: (t: Timeframe) => void
   onReset: () => void
@@ -10,8 +14,10 @@ interface Props {
   onToggleBacktest: () => void
 }
 
-export function Toolbar({ timeframe, onTimeframe, onReset, backtestOpen, hasResult, onToggleBacktest }: Props) {
+export function Toolbar({ workspace, onWorkspace, timeframe, onTimeframe, onReset, backtestOpen, hasResult, onToggleBacktest }: Props) {
+  const terminal = workspace === 'terminal'
   useEffect(() => {
+    if (!terminal) return
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return
       const el = e.target as HTMLElement | null
@@ -24,49 +30,68 @@ export function Toolbar({ timeframe, onTimeframe, onReset, backtestOpen, hasResu
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [onTimeframe, onReset, onToggleBacktest])
+  }, [terminal, onTimeframe, onReset, onToggleBacktest])
 
   return (
     <div className="flex h-10 shrink-0 items-center gap-2 border-b border-line bg-bg px-3 sm:px-4">
-      <div role="group" aria-label="Timeframe" className="flex rounded border border-line bg-surface p-0.5">
-        {TIMEFRAMES.map((tf, i) => {
-          const active = tf === timeframe
-          return (
-            <button
-              key={tf}
-              type="button"
-              aria-pressed={active}
-              title={`${tf} (${i + 1})`}
-              onClick={() => onTimeframe(tf)}
-              className={`num min-w-10 rounded-sm px-2.5 py-1 text-xs transition-colors ${
-                active ? 'bg-surface-2 text-gold' : 'text-muted hover:text-text'
-              }`}
-            >
-              {tf}
-            </button>
-          )
-        })}
+      <div role="group" aria-label="Workspace" className="flex rounded border border-line bg-surface p-0.5">
+        {(['terminal', 'research'] as const).map((w) => (
+          <button
+            key={w}
+            type="button"
+            aria-pressed={workspace === w}
+            onClick={() => onWorkspace(w)}
+            className={`rounded-sm px-2.5 py-1 text-xs capitalize transition-colors ${
+              workspace === w ? 'bg-surface-2 text-gold' : 'text-muted hover:text-text'
+            }`}
+          >
+            {w}
+          </button>
+        ))}
       </div>
-      <button
-        type="button"
-        onClick={onReset}
-        title="Fit to recent data (F)"
-        className="rounded border border-line bg-surface px-2.5 py-1 text-xs text-muted transition-colors hover:text-text"
-      >
-        Fit
-      </button>
-      <button
-        type="button"
-        aria-pressed={backtestOpen}
-        onClick={onToggleBacktest}
-        title="Backtesting workspace (B)"
-        className={`ml-1 flex items-center gap-1.5 rounded border px-2.5 py-1 text-xs transition-colors ${
-          backtestOpen ? 'border-gold/60 bg-gold/10 text-gold' : 'border-line bg-surface text-muted hover:text-text'
-        }`}
-      >
-        Backtest
-        {hasResult && <span className="size-1.5 rounded-full bg-gold" aria-label="results available" />}
-      </button>
+      {terminal && (
+        <>
+        <div role="group" aria-label="Timeframe" className="flex rounded border border-line bg-surface p-0.5">
+          {TIMEFRAMES.map((tf, i) => {
+            const active = tf === timeframe
+            return (
+              <button
+                key={tf}
+                type="button"
+                aria-pressed={active}
+                title={`${tf} (${i + 1})`}
+                onClick={() => onTimeframe(tf)}
+                className={`num min-w-10 rounded-sm px-2.5 py-1 text-xs transition-colors ${
+                  active ? 'bg-surface-2 text-gold' : 'text-muted hover:text-text'
+                }`}
+              >
+                {tf}
+              </button>
+            )
+          })}
+        </div>
+        <button
+          type="button"
+          onClick={onReset}
+          title="Fit to recent data (F)"
+          className="rounded border border-line bg-surface px-2.5 py-1 text-xs text-muted transition-colors hover:text-text"
+        >
+          Fit
+        </button>
+        <button
+          type="button"
+          aria-pressed={backtestOpen}
+          onClick={onToggleBacktest}
+          title="Backtesting workspace (B)"
+          className={`ml-1 flex items-center gap-1.5 rounded border px-2.5 py-1 text-xs transition-colors ${
+            backtestOpen ? 'border-gold/60 bg-gold/10 text-gold' : 'border-line bg-surface text-muted hover:text-text'
+          }`}
+        >
+          Backtest
+          {hasResult && <span className="size-1.5 rounded-full bg-gold" aria-label="results available" />}
+        </button>
+        </>
+      )}
       <div className="ml-auto flex items-center gap-2 text-[11px] text-faint">
         <span className="num rounded border border-line px-1.5 py-0.5 text-muted">BID</span>
         <span className="num rounded border border-line px-1.5 py-0.5 text-muted">UTC</span>

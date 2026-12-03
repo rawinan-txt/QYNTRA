@@ -19,7 +19,7 @@ const metrics: BacktestMetrics = {
   cagr_pct: 3.1, sharpe_ratio: 0.82, max_drawdown_pct: -8.25, max_drawdown_usd: 912.4,
   total_trades: 42, winning_trades: 18, losing_trades: 24, win_rate_pct: 42.86, profit_factor: 1.35,
   avg_trade_usd: 29.39, avg_win_usd: 210.1, avg_loss_usd: -106.2, largest_win_usd: 640, largest_loss_usd: -300.5,
-  total_commission_usd: 29.4, exposure_pct: 61.2, skipped_entries: 0,
+  total_commission_usd: 29.4, exposure_pct: 61.2, skipped_entries: 0, capped_entries: 0, stopped_out: false,
 }
 
 describe('formatters', () => {

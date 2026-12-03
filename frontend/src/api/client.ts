@@ -2,6 +2,10 @@ import type {
   ApiErrorCode,
   BacktestRequest,
   BacktestResult,
+  Job,
+  JobSummary,
+  ResearchConfigInfo,
+  ResearchRequest,
   DatasetInfo,
   HealthResponse,
   Instrument,
@@ -96,4 +100,17 @@ export const api = {
     getJson<{ strategies: StrategyInfo[] }>('/strategies', signal).then((r) => r.strategies),
   runBacktest: (req: BacktestRequest, signal?: AbortSignal) =>
     postJson<BacktestResult>('/backtests', req, signal),
+  researchConfig: (signal?: AbortSignal) => getJson<ResearchConfigInfo>('/research/config', signal),
+  startResearch: (req: ResearchRequest, signal?: AbortSignal) =>
+    postJson<{ job: Job }>('/research/jobs', req, signal).then((r) => r.job),
+  researchJobs: (signal?: AbortSignal) =>
+    getJson<{ jobs: JobSummary[] }>('/research/jobs', signal).then((r) => r.jobs),
+  researchJob: (id: string, signal?: AbortSignal) =>
+    getJson<{ job: Job }>(`/research/jobs/${encodeURIComponent(id)}`, signal).then((r) => r.job),
+  cancelResearch: (id: string, signal?: AbortSignal) =>
+    requestJson<{ job: Job }>(`/research/jobs/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      signal,
+      headers: { Accept: 'application/json' },
+    }).then((r) => r.job),
 }

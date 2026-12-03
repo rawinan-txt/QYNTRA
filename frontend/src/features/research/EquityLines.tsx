@@ -1,0 +1,72 @@
+import { useEffect, useRef } from 'react'
+import {
+  ColorType,
+  createChart,
+  LineSeries,
+  type IChartApi,
+  type ISeriesApi,
+  type UTCTimestamp,
+} from 'lightweight-charts'
+import type { EquityXY } from '../../api/types'
+
+export interface LineSpec {
+  label: string
+  color: string
+  points: readonly EquityXY[]
+}
+
+/** Several equity lines on one time axis (segments are chronological, so they do not overlap). */
+export function EquityLines({ series, ariaLabel }: { series: readonly LineSpec[]; ariaLabel: string }) {
+  const hostRef = useRef<HTMLDivElement>(null)
+  const chartRef = useRef<IChartApi | null>(null)
+  const linesRef = useRef<ISeriesApi<'Line'>[]>([])
+
+  useEffect(() => {
+    const host = hostRef.current
+    if (!host) return
+    const chart = createChart(host, {
+      autoSize: true,
+      layout: {
+        background: { type: ColorType.Solid, color: '#0b0d10' },
+        textColor: '#8a94a1',
+        fontFamily: 'ui-monospace, Consolas, monospace',
+        fontSize: 11,
+        attributionLogo: false,
+      },
+      grid: { vertLines: { color: '#161b22' }, horzLines: { color: '#161b22' } },
+      rightPriceScale: { borderColor: '#232a33' },
+      timeScale: { borderColor: '#232a33', timeVisible: true, secondsVisible: false, minBarSpacing: 0.01 }, // fitContent must show every segment (thousands of points)
+      crosshair: {
+        vertLine: { color: '#5d6672', labelBackgroundColor: '#232a33' },
+        horzLine: { color: '#5d6672', labelBackgroundColor: '#232a33' },
+      },
+    })
+    chartRef.current = chart
+    return () => {
+      chart.remove()
+      chartRef.current = null
+      linesRef.current = []
+    }
+  }, [])
+
+  useEffect(() => {
+    const chart = chartRef.current
+    if (!chart) return
+    for (const s of linesRef.current) chart.removeSeries(s)
+    linesRef.current = series.map((spec) => {
+      const line = chart.addSeries(LineSeries, {
+        color: spec.color,
+        lineWidth: 2,
+        title: spec.label,
+        priceFormat: { type: 'price', precision: 2, minMove: 0.01 },
+        lastValueVisible: false,
+        priceLineVisible: false,
+      })
+      line.setData(spec.points.map((p) => ({ time: p.t as UTCTimestamp, value: p.equity })))
+      return line
+    })
+    chart.timeScale().fitContent()
+  }, [series])
+
+  return <div ref={hostRef} className="h-full min-h-48 w-full" role="img" aria-label={ariaLabel} />
+}

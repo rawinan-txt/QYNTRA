@@ -51,7 +51,7 @@ export interface MetricCard {
 }
 
 export function buildMetricCards(m: BacktestMetrics): MetricCard[] {
-  return [
+  const cards: MetricCard[] = [
     { key: 'total_return', label: 'Total return', value: formatSignedPct(m.total_return_pct), tone: toneOf(m.total_return_pct) },
     { key: 'final_equity', label: 'Final equity', value: formatUsd(m.final_equity), tone: 'neutral', hint: `from ${formatUsd(m.initial_capital)}` },
     { key: 'net_profit', label: 'Net profit', value: formatSignedUsd(m.net_profit_usd), tone: toneOf(m.net_profit_usd) },
@@ -65,6 +65,16 @@ export function buildMetricCards(m: BacktestMetrics): MetricCard[] {
     { key: 'exposure', label: 'Exposure', value: formatPlainPct(m.exposure_pct), tone: 'neutral', hint: 'time in market' },
     { key: 'commission', label: 'Commission', value: formatUsd(m.total_commission_usd), tone: 'neutral', hint: 'total paid' },
   ]
+  if ((m.capped_entries ?? 0) > 0) {
+    cards.push({
+      key: 'capped',
+      label: 'Capped entries',
+      value: formatInt(m.capped_entries),
+      tone: 'neutral',
+      hint: 'size limited by leverage / lots cap',
+    })
+  }
+  return cards
 }
 
 export const EXIT_REASON_LABEL: Record<ExitReason, string> = {
@@ -72,6 +82,7 @@ export const EXIT_REASON_LABEL: Record<ExitReason, string> = {
   stop_loss: 'Stop loss',
   take_profit: 'Take profit',
   end_of_data: 'End of data',
+  stop_out: 'Stop-out',
 }
 
 /** Short label for chart markers. */
@@ -80,6 +91,7 @@ export const EXIT_REASON_SHORT: Record<ExitReason, string> = {
   stop_loss: 'SL',
   take_profit: 'TP',
   end_of_data: 'End',
+  stop_out: 'Stop-out',
 }
 
 export function exitReasonLabel(r: string): string {

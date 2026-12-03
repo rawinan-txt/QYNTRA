@@ -9,7 +9,8 @@ import { useBacktestRun, useStrategies } from './features/backtest/useBacktest'
 import { Header } from './components/layout/Header'
 import { StatusBar } from './components/layout/StatusBar'
 import { ChartSkeleton, ErrorPanel } from './components/layout/States'
-import { Toolbar } from './components/layout/Toolbar'
+import { Toolbar, type Workspace } from './components/layout/Toolbar'
+import { ResearchWorkspace } from './features/research/ResearchWorkspace'
 import { tradesToMarkers } from './lib/chartMarkers'
 
 const SYMBOL = 'XAUUSD'
@@ -19,6 +20,8 @@ const BACKTEST_CANDLE_LIMIT = 20000
 export default function App() {
   const [timeframe, setTimeframe] = useState<Timeframe>('H1')
   const [resetToken, setResetToken] = useState(0)
+  const [workspace, setWorkspace] = useState<Workspace>('terminal')
+  const [researchOpened, setResearchOpened] = useState(false)
   const [panelOpen, setPanelOpen] = useState(false)
   const [everOpened, setEverOpened] = useState(false)
   const [result, setResult] = useState<BacktestResult | null>(null)
@@ -42,6 +45,10 @@ export default function App() {
   )
 
   const { state, dataset, retry } = useMarketData(SYMBOL, timeframe, candleWindow)
+  const switchWorkspace = useCallback((w: Workspace) => {
+    if (w === 'research') setResearchOpened(true)
+    setWorkspace(w)
+  }, [])
   const reset = useCallback(() => setResetToken((n) => n + 1), [])
   const togglePanel = useCallback(() => {
     setEverOpened(true)
@@ -68,6 +75,8 @@ export default function App() {
     <div className="flex h-full flex-col">
       <Header candles={ohlc?.candles ?? []} />
       <Toolbar
+        workspace={workspace}
+        onWorkspace={switchWorkspace}
         timeframe={timeframe}
         onTimeframe={setTimeframe}
         onReset={reset}
@@ -75,7 +84,18 @@ export default function App() {
         hasResult={result !== null}
         onToggleBacktest={togglePanel}
       />
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
+      {researchOpened && (
+        <div className={workspace === 'research' ? 'flex min-h-0 flex-1 flex-col' : 'hidden'}>
+          <ResearchWorkspace active />
+        </div>
+      )}
+      <div
+        className={
+          workspace === 'terminal'
+            ? 'flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden'
+            : 'hidden'
+        }
+      >
         {panelOpen && (
           <aside
             aria-label="Backtest configuration"

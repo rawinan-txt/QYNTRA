@@ -86,6 +86,12 @@ function ResultBody({ result, onClear }: { result: BacktestResult; onClear: () =
         </button>
       </div>
 
+      {result.metrics.stopped_out && (
+        <p role="alert" className="rounded border border-down/60 bg-down/15 px-3 py-1.5 text-xs font-medium text-down">
+          Account stopped out — equity reached zero
+        </p>
+      )}
+
       <p role="note" className="rounded border border-gold/30 bg-gold/5 px-3 py-1.5 text-[11px] text-gold">
         {DISCLAIMER}
       </p>

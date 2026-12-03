@@ -143,7 +143,7 @@ describe('buildRequest', () => {
       strategy: { id: 'ema_cross', params: { fast: 20, slow: 50 } },
       direction: 'both',
       initial_capital: 10000,
-      sizing: { mode: 'fixed_lots', lots: 0.1, risk_percent: 1, percent: 100 },
+      sizing: { mode: 'fixed_lots', lots: 0.1, risk_percent: 1, percent: 100, max_leverage: 100 },
       costs: { spread: 0.3, slippage: 0.1, commission_per_lot: 3.5 },
       risk: { stop_loss: null, take_profit: null },
     })
@@ -156,7 +156,7 @@ describe('buildRequest', () => {
   })
   it('sends defaults for inactive sizing fields', () => {
     const r = buildRequest({ ...base(), sizingMode: 'percent_equity', percent: '200', lots: 'junk' })
-    expect(r.sizing).toEqual({ mode: 'percent_equity', lots: 0.1, risk_percent: 1, percent: 200 })
+    expect(r.sizing).toEqual({ mode: 'percent_equity', lots: 0.1, risk_percent: 1, percent: 200, max_leverage: 100 })
   })
   it('dateToIso handles empty', () => {
     expect(dateToIso('', 'start')).toBeNull()

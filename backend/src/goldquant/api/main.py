@@ -17,11 +17,18 @@ from ..config import INSTRUMENTS, TIMEFRAMES
 from ..backtest.config import BacktestRequest
 from ..backtest.runner import InsufficientData, run as run_backtest
 from ..backtest.strategies import STRATEGIES, InvalidParams, InvalidStrategy, get_strategy
+from ..research.errors import ResearchError
+from ..research.jobs import JobManager
+from ..research.plan import prepare as prepare_research
+from ..research.schemas import config_payload
+from ..timeutil import parse_time_value
+from ..config import data_dir
 from ..market.service import MarketDataService, NoData, UnknownSymbol, UnknownTimeframe
 
 PREFIX = "/api/v1"
 STATUS = {"INVALID_SYMBOL": 404, "INVALID_TIMEFRAME": 400, "INVALID_RANGE": 400, "NO_DATA": 404,
-          "INVALID_STRATEGY": 400, "INVALID_PARAMS": 400, "INSUFFICIENT_DATA": 400, "INTERNAL": 500}
+          "INVALID_STRATEGY": 400, "INVALID_PARAMS": 400, "INSUFFICIENT_DATA": 400,
+          "GRID_TOO_LARGE": 400, "RESEARCH_BUSY": 409, "JOB_NOT_FOUND": 404, "INTERNAL": 500}
 
 
 class ApiError(Exception):
@@ -38,31 +45,32 @@ def _now_iso() -> str:
 
 
 def parse_time(name: str, value: str) -> int:
-    v = value.strip()
     try:
-        if v.lstrip("-").isdigit():
-            return int(v)
-        ts = pd.Timestamp(v.replace("Z", "+00:00") if v.endswith("Z") else v)
-        ts = ts.tz_localize("UTC") if ts.tzinfo is None else ts.tz_convert("UTC")
-        return int(ts.timestamp())
+        return parse_time_value(value)
     except Exception:
         raise ApiError("INVALID_RANGE", f"Parameter '{name}' is not a valid ISO-8601 time or epoch seconds: {value!r}")
 
 
-def create_app(service: MarketDataService | None = None) -> FastAPI:
+def create_app(service: MarketDataService | None = None, jobs: JobManager | None = None) -> FastAPI:
     app = FastAPI(title="GoldQuant Lab API", version=__version__)
     svc = service or MarketDataService()
     app.state.service = svc
+    jobs = jobs or JobManager((svc.root or data_dir()) / "research")
+    app.state.jobs = jobs
 
     app.add_middleware(
         CORSMiddleware,
         allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
-        allow_methods=["GET", "POST"],
+        allow_methods=["GET", "POST", "DELETE"],
         allow_headers=["*"],
     )
 
     @app.exception_handler(ApiError)
     async def _api_error(_: Request, e: ApiError):
+        return error_response(e.code, e.message)
+
+    @app.exception_handler(ResearchError)
+    async def _research_error(_: Request, e: ResearchError):
         return error_response(e.code, e.message)
 
     @app.exception_handler(UnknownSymbol)
@@ -198,6 +206,31 @@ def create_app(service: MarketDataService | None = None) -> FastAPI:
                 run_backtest, req, strat, params, df, s, e, meta["retrieved_at"], meta["source"]["provider"])
         except InsufficientData as ex:
             raise ApiError("INSUFFICIENT_DATA", str(ex))
+
+    @app.get(f"{PREFIX}/research/config")
+    def research_config():
+        return config_payload()
+
+    @app.post(f"{PREFIX}/research/jobs", status_code=202)
+    async def research_submit(request: Request):
+        try:
+            body = await request.json()
+        except Exception:
+            raise ResearchError("INVALID_PARAMS", "Request body must be valid JSON")
+        plan = await run_in_threadpool(prepare_research, body, svc)
+        return {"job": jobs.submit(plan).to_dict()}
+
+    @app.get(f"{PREFIX}/research/jobs")
+    def research_list():
+        return {"jobs": [j.to_dict(full=False) for j in jobs.list()]}
+
+    @app.get(f"{PREFIX}/research/jobs/{{job_id}}")
+    def research_get(job_id: str):
+        return {"job": jobs.get(job_id).to_dict()}
+
+    @app.delete(f"{PREFIX}/research/jobs/{{job_id}}")
+    def research_cancel(job_id: str):
+        return {"job": jobs.cancel(job_id).to_dict()}
 
     return app
 

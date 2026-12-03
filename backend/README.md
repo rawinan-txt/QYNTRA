@@ -46,3 +46,10 @@ Rules are normative in `docs/BACKTESTING.md`; wire format in `docs/API_CONTRACT.
 - `GET /api/v1/strategies` lists strategies (`ema_cross`, `rsi_reversion`) with parameter specs; `POST /api/v1/backtests` runs one synchronously on the local BID dataset (not persisted). Body validation errors map to `INVALID_PARAMS`; also `INVALID_STRATEGY`, `INSUFFICIENT_DATA`.
 - Package `src/goldquant/backtest/`: `indicators.py` (EMA, Wilder RSI), `strategies.py` (registry; causal target series in {-1,0,+1}), `engine.py` (bar-by-bar loop: next-open fills, spread/slippage/commission, SL/TP, sizing), `metrics.py`, `config.py` (request validation), `runner.py` (response assembly and assumptions text).
 - Candles are read only through `MarketDataService.frame`. Tests use hand-written fixtures with hand-computed expectations (no network).
+
+## Research (optimization and walk-forward)
+Rules: `docs/RESEARCH.md` (normative); wire format: `docs/API_CONTRACT.md` v1.3. Historical research only: a good in-sample, validation or test result does not make a strategy profitable.
+- Package `src/goldquant/research/`: `grid.py` (parameter grids, limits), `targets.py` (cached indicators and vectorized EMA-cross target, equal to the Phase 2 strategies), `segments.py` (segment evaluation with `initial_target`, scoring), `optimize.py` (train, validation selection, one frozen holdout test), `walkforward.py` (rolling/expanding folds, stitched out-of-sample curve), `stability.py` (Spearman, neighbour stability, degradation), `plan.py` (synchronous validation), `jobs.py` (single worker thread).
+- Endpoints: `GET /api/v1/research/config`, `POST/GET /api/v1/research/jobs`, `GET/DELETE /api/v1/research/jobs/{id}`. One job at a time (`RESEARCH_BUSY`), cancel via DELETE, wall-clock `time_budget_s` (`BUDGET_EXCEEDED`, no partial results), last 10 jobs in memory.
+- Completed results are written to `<data root>/research/{job_id}.json` (default `backend/data/research/`, gitignored). They are derived from licensed data: never commit or publish them.
+- Tests use `JobManager.wait(job_id)` to block until a job finishes; `create_app(service, jobs)` accepts an injected manager.

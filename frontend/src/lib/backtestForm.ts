@@ -1,5 +1,6 @@
 import type {
   BacktestRequest,
+  ResearchBase,
   ParamSpec,
   SizingMode,
   StrategyInfo,
@@ -21,12 +22,30 @@ export interface BacktestForm {
   lots: string
   riskPercent: string
   percent: string
+  maxLeverage: string
   spread: string
   slippage: string
   commission: string
   stopLoss: string
   takeProfit: string
 }
+
+/** Fields shared by the backtest and research configuration forms. */
+export type BaseForm = Pick<
+  BacktestForm,
+  | 'direction'
+  | 'capital'
+  | 'sizingMode'
+  | 'lots'
+  | 'riskPercent'
+  | 'percent'
+  | 'maxLeverage'
+  | 'spread'
+  | 'slippage'
+  | 'commission'
+  | 'stopLoss'
+  | 'takeProfit'
+>
 
 export type FormErrors = Record<string, string>
 
@@ -39,6 +58,7 @@ export const FORM_DEFAULTS = {
   lots: '0.10',
   riskPercent: '1',
   percent: '100',
+  maxLeverage: '100',
   spread: '0.30',
   slippage: '0.10',
   commission: '3.50',
@@ -50,6 +70,7 @@ export const LIMITS = {
   lots: [0.01, 100],
   riskPercent: [0.01, 100],
   percent: [1, 1000],
+  maxLeverage: [1, 500],
   spread: [0, 50],
   slippage: [0, 50],
   commission: [0, 1000],
@@ -76,6 +97,7 @@ export function defaultForm(strategies: readonly StrategyInfo[]): BacktestForm {
     lots: FORM_DEFAULTS.lots,
     riskPercent: FORM_DEFAULTS.riskPercent,
     percent: FORM_DEFAULTS.percent,
+    maxLeverage: FORM_DEFAULTS.maxLeverage,
     spread: FORM_DEFAULTS.spread,
     slippage: FORM_DEFAULTS.slippage,
     commission: FORM_DEFAULTS.commission,
@@ -135,6 +157,37 @@ export function checkConstraint(constraint: string, values: Record<string, numbe
   return null
 }
 
+/** Validate the shared base-config fields (capital, sizing, costs, SL/TP). */
+export function validateBase(form: BaseForm): FormErrors {
+  const errors: FormErrors = {}
+  checkRange(errors, 'capital', 'Initial capital', form.capital, ...LIMITS.capital)
+  checkRange(errors, 'maxLeverage', 'Max leverage', form.maxLeverage, ...LIMITS.maxLeverage)
+
+  if (form.sizingMode === 'fixed_lots') checkRange(errors, 'lots', 'Lots', form.lots, ...LIMITS.lots)
+  if (form.sizingMode === 'risk_percent') {
+    checkRange(errors, 'riskPercent', 'Risk %', form.riskPercent, ...LIMITS.riskPercent)
+    if (parseNumber(form.stopLoss) === null) errors.stopLoss = 'Risk-% sizing requires a stop loss'
+  }
+  if (form.sizingMode === 'percent_equity') {
+    checkRange(errors, 'percent', 'Equity %', form.percent, ...LIMITS.percent)
+  }
+
+  checkRange(errors, 'spread', 'Spread', form.spread, ...LIMITS.spread)
+  checkRange(errors, 'slippage', 'Slippage', form.slippage, ...LIMITS.slippage)
+  checkRange(errors, 'commission', 'Commission', form.commission, ...LIMITS.commission)
+
+  for (const [key, label, raw] of [
+    ['stopLoss', 'Stop loss', form.stopLoss],
+    ['takeProfit', 'Take profit', form.takeProfit],
+  ] as const) {
+    if (raw.trim() === '' || errors[key]) continue
+    const n = parseNumber(raw)
+    if (n === null) errors[key] = `${label} must be a number`
+    else if (n <= 0 || n > LIMITS.risk[1]) errors[key] = `${label} must be > 0 and ≤ ${LIMITS.risk[1]}`
+  }
+  return errors
+}
+
 export function validateForm(form: BacktestForm, strategy: StrategyInfo | undefined): FormErrors {
   const errors: FormErrors = {}
   if (!strategy) {
@@ -165,34 +218,11 @@ export function validateForm(form: BacktestForm, strategy: StrategyInfo | undefi
     errors.end = 'End must not be before start'
   }
 
-  checkRange(errors, 'capital', 'Initial capital', form.capital, ...LIMITS.capital)
-
-  if (form.sizingMode === 'fixed_lots') checkRange(errors, 'lots', 'Lots', form.lots, ...LIMITS.lots)
-  if (form.sizingMode === 'risk_percent') {
-    checkRange(errors, 'riskPercent', 'Risk %', form.riskPercent, ...LIMITS.riskPercent)
-    if (parseNumber(form.stopLoss) === null) errors.stopLoss = 'Risk-% sizing requires a stop loss'
-  }
-  if (form.sizingMode === 'percent_equity') {
-    checkRange(errors, 'percent', 'Equity %', form.percent, ...LIMITS.percent)
-  }
-
-  checkRange(errors, 'spread', 'Spread', form.spread, ...LIMITS.spread)
-  checkRange(errors, 'slippage', 'Slippage', form.slippage, ...LIMITS.slippage)
-  checkRange(errors, 'commission', 'Commission', form.commission, ...LIMITS.commission)
-
-  for (const [key, label, raw] of [
-    ['stopLoss', 'Stop loss', form.stopLoss],
-    ['takeProfit', 'Take profit', form.takeProfit],
-  ] as const) {
-    if (raw.trim() === '' || errors[key]) continue
-    const n = parseNumber(raw)
-    if (n === null) errors[key] = `${label} must be a number`
-    else if (n <= 0 || n > LIMITS.risk[1]) errors[key] = `${label} must be > 0 and ≤ ${LIMITS.risk[1]}`
-  }
+  Object.assign(errors, validateBase(form))
   return errors
 }
 
-function isDate(s: string): boolean {
+export function isDate(s: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false
   const ms = Date.parse(`${s}T00:00:00Z`)
   return !Number.isNaN(ms) && new Date(ms).toISOString().startsWith(s)
@@ -204,18 +234,11 @@ export function dateToIso(date: string, edge: 'start' | 'end'): string | null {
   return edge === 'start' ? `${date}T00:00:00Z` : `${date}T23:59:59Z`
 }
 
-/** Build the request body. Call only when validateForm returned no errors. */
-export function buildRequest(form: BacktestForm, symbol = 'XAUUSD'): BacktestRequest {
+/** Build the base config (direction, capital, sizing, costs, risk). Call only after validateBase passed. */
+export function buildBase(form: BaseForm): ResearchBase {
   const num = (s: string) => Number(s.trim())
   const opt = (s: string) => (s.trim() === '' ? null : Number(s.trim()))
-  const params: Record<string, number> = {}
-  for (const [k, v] of Object.entries(form.params)) params[k] = num(v)
   return {
-    symbol,
-    timeframe: form.timeframe,
-    start: dateToIso(form.start, 'start'),
-    end: dateToIso(form.end, 'end'),
-    strategy: { id: form.strategyId, params },
     direction: form.direction,
     initial_capital: num(form.capital),
     sizing: {
@@ -224,6 +247,7 @@ export function buildRequest(form: BacktestForm, symbol = 'XAUUSD'): BacktestReq
       lots: form.sizingMode === 'fixed_lots' ? num(form.lots) : Number(FORM_DEFAULTS.lots),
       risk_percent: form.sizingMode === 'risk_percent' ? num(form.riskPercent) : Number(FORM_DEFAULTS.riskPercent),
       percent: form.sizingMode === 'percent_equity' ? num(form.percent) : Number(FORM_DEFAULTS.percent),
+      max_leverage: num(form.maxLeverage),
     },
     costs: {
       spread: num(form.spread),
@@ -231,5 +255,24 @@ export function buildRequest(form: BacktestForm, symbol = 'XAUUSD'): BacktestReq
       commission_per_lot: num(form.commission),
     },
     risk: { stop_loss: opt(form.stopLoss), take_profit: opt(form.takeProfit) },
+  }
+}
+
+/** Build the request body. Call only when validateForm returned no errors. */
+export function buildRequest(form: BacktestForm, symbol = 'XAUUSD'): BacktestRequest {
+  const params: Record<string, number> = {}
+  for (const [k, v] of Object.entries(form.params)) params[k] = Number(v.trim())
+  const base = buildBase(form)
+  return {
+    symbol,
+    timeframe: form.timeframe,
+    start: dateToIso(form.start, 'start'),
+    end: dateToIso(form.end, 'end'),
+    strategy: { id: form.strategyId, params },
+    direction: base.direction,
+    initial_capital: base.initial_capital,
+    sizing: base.sizing,
+    costs: base.costs,
+    risk: base.risk,
   }
 }

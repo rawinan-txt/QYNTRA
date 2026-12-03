@@ -1,4 +1,4 @@
-# GoldQuant Lab — API Contract v1.2
+# GoldQuant Lab — API Contract v1.3
 
 Owner: Lead Architect. Changes require Lead approval and a version note at the bottom.
 
@@ -9,7 +9,7 @@ Owner: Lead Architect. Changes require Lead approval and a version note at the b
   ISO-8601 strings in metadata always end in `Z`.
 - Prices are **BID** prices in USD per troy ounce, as floats rounded to 3 decimals.
 - The frontend dev server proxies `/api` → `http://127.0.0.1:8000`, so the frontend calls relative URLs (`/api/v1/...`).
-- CORS: backend allows `http://localhost:5173` and `http://127.0.0.1:5173`, methods `GET` and `POST`.
+- CORS: backend allows `http://localhost:5173` and `http://127.0.0.1:5173`, methods `GET`, `POST` and `DELETE`.
 
 ## Timeframes
 
@@ -27,7 +27,7 @@ Resampling: open = first open, high = max high, low = min low, close = last clos
 { "error": { "code": "INVALID_TIMEFRAME", "message": "Timeframe 'M5' is not supported. Use one of: H1, H4, D1" } }
 ```
 
-Codes: `INVALID_SYMBOL` (404), `INVALID_TIMEFRAME` (400), `INVALID_RANGE` (400), `NO_DATA` (404 — dataset not ingested yet), `INVALID_STRATEGY` (400), `INVALID_PARAMS` (400), `INSUFFICIENT_DATA` (400), `INTERNAL` (500).
+Codes: `INVALID_SYMBOL` (404), `INVALID_TIMEFRAME` (400), `INVALID_RANGE` (400), `NO_DATA` (404 — dataset not ingested yet), `INVALID_STRATEGY` (400), `INVALID_PARAMS` (400), `INSUFFICIENT_DATA` (400), `GRID_TOO_LARGE` (400), `RESEARCH_BUSY` (409), `JOB_NOT_FOUND` (404), `INTERNAL` (500). Job-level (inside `job.error`): `BUDGET_EXCEEDED`, `INTERNAL`.
 
 ## Endpoints
 
@@ -223,7 +223,143 @@ Response 200:
 - `assumptions`: human-readable strings the UI must display, generated from the actual config values.
 - `id`: opaque string, unique per run.
 
+## Research (v1.3)
+
+Rules: **`docs/RESEARCH.md`** (normative). Research runs as **background jobs** in a single local worker thread (one job at a time). Poll for progress. Results stay in memory (last 10 jobs) and are written to `backend/data/research/` (local, gitignored).
+
+### `GET /api/v1/research/config`
+Limits, objectives and default grids for building the UI.
+```json
+{
+  "objectives": [
+    { "id": "sharpe", "label": "Sharpe ratio" },
+    { "id": "total_return", "label": "Total return %" },
+    { "id": "profit_factor", "label": "Profit factor" },
+    { "id": "return_over_drawdown", "label": "Return / max drawdown" }
+  ],
+  "limits": { "max_combinations": 1000, "max_raw_combinations": 100000, "max_walk_forward_evaluations": 5000,
+              "max_time_budget_s": 600, "min_segment_bars": 50, "max_folds": 12, "min_folds": 2 },
+  "defaults": {
+    "objective": "sharpe", "min_trades": 10, "max_combinations": 300, "time_budget_s": 120, "finalists": 10,
+    "split": { "train_pct": 60, "validation_pct": 20, "test_pct": 20 },
+    "walk_forward": { "mode": "rolling", "folds": 5, "initial_train_pct": 50 }
+  },
+  "default_grids": {
+    "ema_cross": { "fast": { "start": 5, "stop": 50, "step": 5 }, "slow": { "start": 20, "stop": 200, "step": 20 } },
+    "rsi_reversion": { "period": { "start": 7, "stop": 21, "step": 7 }, "oversold": { "start": 20, "stop": 35, "step": 5 },
+                       "overbought": { "start": 65, "stop": 80, "step": 5 }, "exit_level": { "start": 50, "stop": 50, "step": 1 } }
+  }
+}
+```
+
+### `POST /api/v1/research/jobs` → 202
+```json
+{
+  "kind": "optimize",
+  "symbol": "XAUUSD", "timeframe": "H4", "start": null, "end": null,
+  "strategy_id": "ema_cross",
+  "grid": { "fast": { "start": 5, "stop": 50, "step": 5 }, "slow": { "start": 20, "stop": 200, "step": 20 } },
+  "objective": "sharpe", "min_trades": 10, "max_combinations": 300, "time_budget_s": 120, "finalists": 10,
+  "split": { "train_pct": 60, "validation_pct": 20, "test_pct": 20 },
+  "walk_forward": { "mode": "rolling", "folds": 5, "initial_train_pct": 50 },
+  "base": {
+    "direction": "both", "initial_capital": 10000,
+    "sizing": { "mode": "fixed_lots", "lots": 0.10, "risk_percent": 1.0, "percent": 100, "max_leverage": 100 },
+    "costs": { "spread": 0.30, "slippage": 0.10, "commission_per_lot": 3.50 },
+    "risk": { "stop_loss": null, "take_profit": null }
+  }
+}
+```
+- `kind`: `optimize` | `walk_forward`. Everything except `kind` and `strategy_id` is optional (defaults from `/research/config`; `grid` defaults to that strategy's default grid; a param missing from a given grid is fixed at its default). `base` follows the `POST /backtests` field rules. `walk_forward` is ignored for `optimize`. For `walk_forward`, `split.test_pct` sets the excluded holdout, and `split.train_pct` / `validation_pct` / `finalists` are ignored.
+- Validation runs synchronously **before** the job is queued. It returns `INVALID_PARAMS`, `INVALID_STRATEGY`, `INVALID_SYMBOL`, `INVALID_TIMEFRAME`, `INVALID_RANGE`, `NO_DATA`, `INSUFFICIENT_DATA`, `GRID_TOO_LARGE` (400), or `RESEARCH_BUSY` (409) if a job is queued or running.
+- Response: `{ "job": Job }` (status `queued` or `running`).
+
+### `GET /api/v1/research/jobs` → `{ "jobs": [JobSummary] }` (most recent first; `result` omitted)
+### `GET /api/v1/research/jobs/{id}` → `{ "job": Job }` · unknown id → `JOB_NOT_FOUND` (404)
+### `DELETE /api/v1/research/jobs/{id}` → `{ "job": Job }`. Cancels a queued or running job (status becomes `cancelled` within one evaluation). A no-op for finished jobs. Unknown → `JOB_NOT_FOUND`.
+
+**Job**
+```json
+{
+  "id": "rj_5c1e2a90", "kind": "optimize", "status": "running",
+  "created_at": "2026-12-03T17:00:00Z", "started_at": "2026-12-03T17:00:00Z", "finished_at": null,
+  "progress": { "phase": "train", "done": 120, "total": 194, "elapsed_s": 6.2 },
+  "estimate": { "combinations": 97, "evaluations": 194 },
+  "request": { "...": "fully resolved request" },
+  "error": null,
+  "result": null
+}
+```
+`status` ∈ `queued|running|completed|failed|cancelled`. `phase` (optimize) ∈ `train|validation|test|done`. Walk-forward phases are `fold 1/5 train`, `fold 1/5 test`, …, `done`. On failure, `error = { "code": "BUDGET_EXCEEDED" | "INTERNAL" | ..., "message": "..." }`. JobSummary = Job without `request` and `result`.
+
+**SegmentMetrics** (used everywhere below)
+```json
+{ "bars": 3596, "first": "2023-01-02T20:00:00Z", "last": "2025-03-14T16:00:00Z",
+  "final_equity": 11250.4, "total_return_pct": 12.504, "annual_return_pct": 5.77, "sharpe_ratio": 0.61,
+  "max_drawdown_pct": -18.2, "total_trades": 64, "win_rate_pct": 34.38, "profit_factor": 1.21,
+  "exposure_pct": 96.1, "stopped_out": false }
+```
+Window: `{ "start_index": 0, "end_index": 3596, "bars": 3596, "first": "...Z", "last": "...Z", "underlying_change_pct": 41.2 }` (end_index exclusive). `underlying_change_pct` = the underlying's own BID move over the window (first open → last close), a buy-and-hold benchmark for context.
+
+**Optimize result** (`job.result` when `kind = optimize` and `status = completed`)
+```json
+{
+  "kind": "optimize",
+  "dataset": { "symbol": "XAUUSD", "timeframe": "H4", "price_side": "bid", "provider": "Dukascopy", "retrieved_at": "...Z",
+               "bars": 5994, "first": "...Z", "last": "...Z", "fingerprint": "9f2c4e1a7b3d5e60", "code_version": "0.1.0" },
+  "split": { "train": Window, "validation": Window, "test": Window, "max_warmup_bars": 200 },
+  "grid": { "params": ["fast", "slow"], "values": { "fast": [5, 10], "slow": [20, 40] },
+            "raw_combinations": 100, "valid_combinations": 97, "invalid_skipped": 3 },
+  "objective": "sharpe",
+  "candidates": [
+    { "params": { "fast": 10, "slow": 60 }, "train": SegmentMetrics, "validation": SegmentMetrics,
+      "train_score": 0.91, "validation_score": 0.42, "train_eligible": true, "validation_eligible": true,
+      "train_rank": 1, "finalist": true, "selected": true }
+  ],
+  "selected": { "params": { "fast": 10, "slow": 60 }, "train_rank": 1,
+                "strategy": { "id": "ema_cross", "params": { "fast": 10, "slow": 60 } } },
+  "comparison": { "train": SegmentMetrics, "validation": SegmentMetrics, "test": SegmentMetrics },
+  "degradation": { "sharpe_val_minus_train": -0.49, "sharpe_test_minus_train": -0.7, "annual_return_val_minus_train": -3.1,
+                   "annual_return_test_minus_train": -6.2, "max_dd_test_minus_train": -4.4, "sharpe_retention_test": 0.23 },
+  "stability": { "n_trials": 97, "spearman_train_validation": 0.12, "pct_profitable_train": 41.2,
+                 "pct_profitable_validation": 30.9, "neighbor_stability": 0.64, "selected_train_rank": 1 },
+  "equity": { "train": [ { "t": 1672689600, "equity": 10000.0 } ], "validation": [], "test": [] },
+  "holdout_reuse_count": 0,
+  "warnings": ["..."],
+  "assumptions": ["..."]
+}
+```
+- `candidates`: **all** valid combinations, sorted by `train_rank` (train-ineligible ones last, `train_rank: null`, then lexicographic). Scores and metrics are null where undefined. `validation` is always present (diagnostic). Test metrics exist **only** for the selected configuration (`comparison.test`).
+- `selected` is null when no finalist passed validation. Then `comparison.test` and `equity.test` are null, and `degradation` fields involving test are null.
+- `equity`: the selected configuration's per-segment curves (one point per bar; each segment starts at `initial_capital`).
+- Rounding: money 2 dp, percentages 4 dp, ratios 3 dp.
+
+**Walk-forward result** (`kind = walk_forward`)
+```json
+{
+  "kind": "walk_forward",
+  "dataset": { "...": "as above" },
+  "region": Window, "holdout": Window,
+  "config": { "mode": "rolling", "folds": 5, "initial_train_pct": 50, "test_window_bars": 479, "initial_train_bars": 2398 },
+  "grid": { "...": "as above" },
+  "objective": "sharpe",
+  "folds": [
+    { "index": 0, "train": Window, "test": Window, "selected_params": { "fast": 10, "slow": 60 },
+      "train_metrics": SegmentMetrics, "test_metrics": SegmentMetrics, "eligible_candidates": 80,
+      "start_equity": 10000.0, "end_equity": 10420.5, "skipped": false }
+  ],
+  "oos": { "equity": [ { "t": 1700000000, "equity": 10000.0 } ], "metrics": SegmentMetrics },
+  "aggregate": { "mean_train_sharpe": 0.8, "mean_test_sharpe": 0.1, "profitable_folds": 2, "total_folds": 5,
+                 "walk_forward_efficiency": 0.15, "distinct_param_sets": 4,
+                 "param_ranges": { "fast": { "min": 5, "max": 20 }, "slow": { "min": 40, "max": 120 } } },
+  "warnings": ["..."],
+  "assumptions": ["..."]
+}
+```
+- Folds are ordered by index. `selected_params`, `train_metrics` and `test_metrics` are null for a skipped fold (no eligible candidate). The stitched `oos.equity` covers all test windows contiguously.
+
 ## Versioning
 - v1.0 (2026-12-03): initial contract.
 - v1.1 (2026-12-03): backtesting — `GET /api/v1/strategies`, `POST /api/v1/backtests`; error codes `INVALID_STRATEGY`, `INVALID_PARAMS`, `INSUFFICIENT_DATA`; CORS allows POST. Methodology in `docs/BACKTESTING.md`.
 - v1.2 (2026-12-03): audit fixes — `sizing.max_leverage`, `metrics.capped_entries`, `metrics.stopped_out`, `exit_reason: stop_out`; Sharpe null once equity ≤ 0. Additive, backward-compatible.
+- v1.3 (2026-12-03): research — `GET /research/config`, `POST/GET /research/jobs`, `GET/DELETE /research/jobs/{id}`; error codes `GRID_TOO_LARGE`, `RESEARCH_BUSY`, `JOB_NOT_FOUND`, job error `BUDGET_EXCEEDED`. Methodology in `docs/RESEARCH.md`. CORS adds DELETE.

@@ -73,7 +73,7 @@ describe('backtesting endpoints', () => {
     strategy: { id: 'ema_cross', params: { fast: 20, slow: 50 } },
     direction: 'both',
     initial_capital: 10000,
-    sizing: { mode: 'fixed_lots', lots: 0.1, risk_percent: 1, percent: 100 },
+    sizing: { mode: 'fixed_lots', lots: 0.1, risk_percent: 1, percent: 100, max_leverage: 100 },
     costs: { spread: 0.3, slippage: 0.1, commission_per_lot: 3.5 },
     risk: { stop_loss: null, take_profit: null },
   } as const
