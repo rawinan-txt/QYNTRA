@@ -40,3 +40,9 @@ No network access. All candle data in tests is a hand-written fixture, not marke
 
 ## Data licensing
 Market data comes from the Dukascopy historical datafeed and is used for personal research only. It must not be redistributed. `backend/data/` is gitignored and the data is never committed.
+
+## Backtesting
+Rules are normative in `docs/BACKTESTING.md`; wire format in `docs/API_CONTRACT.md` (v1.1). Historical simulation only: nothing places orders, and past results do not predict future results.
+- `GET /api/v1/strategies` lists strategies (`ema_cross`, `rsi_reversion`) with parameter specs; `POST /api/v1/backtests` runs one synchronously on the local BID dataset (not persisted). Body validation errors map to `INVALID_PARAMS`; also `INVALID_STRATEGY`, `INSUFFICIENT_DATA`.
+- Package `src/goldquant/backtest/`: `indicators.py` (EMA, Wilder RSI), `strategies.py` (registry; causal target series in {-1,0,+1}), `engine.py` (bar-by-bar loop: next-open fills, spread/slippage/commission, SL/TP, sizing), `metrics.py`, `config.py` (request validation), `runner.py` (response assembly and assumptions text).
+- Candles are read only through `MarketDataService.frame`. Tests use hand-written fixtures with hand-computed expectations (no network).

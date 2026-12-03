@@ -4,6 +4,10 @@ import {
   ColorType,
   CrosshairMode,
   createChart,
+  createSeriesMarkers,
+  type ISeriesMarkersPluginApi,
+  type SeriesMarker,
+  type Time,
   type IChartApi,
   type ISeriesApi,
   type UTCTimestamp,
@@ -20,12 +24,17 @@ interface Props {
   timeframe: Timeframe
   /** Increment to fit/reset the viewport to recent data. */
   resetToken: number
+  /** Backtest trade markers (already mapped); empty/omitted when no backtest is shown. */
+  markers?: readonly SeriesMarker<UTCTimestamp>[]
+  /** Fit the whole loaded range instead of the recent bars (backtest view). */
+  fitAll?: boolean
 }
 
-export function ChartView({ candles, timeframe, resetToken }: Props) {
+export function ChartView({ candles, timeframe, resetToken, markers, fitAll = false }: Props) {
   const hostRef = useRef<HTMLDivElement>(null)
   const chartRef = useRef<IChartApi | null>(null)
   const seriesRef = useRef<ISeriesApi<'Candlestick'> | null>(null)
+  const markersRef = useRef<ISeriesMarkersPluginApi<Time> | null>(null)
   const [hoverTime, setHoverTime] = useState<number | null>(null)
 
   const byTime = useMemo(() => new Map(candles.map((c, i) => [c.t, i])), [candles])
@@ -76,12 +85,14 @@ export function ChartView({ candles, timeframe, resetToken }: Props) {
       const t = p.time as UTCTimestamp | undefined
       setHoverTime(t !== undefined && byTimeRef.current.has(t) ? t : null)
     })
+    markersRef.current = createSeriesMarkers(series, [])
     chartRef.current = chart
     seriesRef.current = series
     return () => {
       chart.remove()
       chartRef.current = null
       seriesRef.current = null
+      markersRef.current = null
     }
   }, [])
 
@@ -93,10 +104,14 @@ export function ChartView({ candles, timeframe, resetToken }: Props) {
     series.setData(toChartData(candles))
     const n = candles.length
     const visible = DEFAULT_VISIBLE_BARS[timeframe]
-    chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, n - visible), to: n + 5 })
+    chart.timeScale().setVisibleLogicalRange({ from: fitAll ? 0 : Math.max(0, n - visible), to: n + 5 })
     chart.priceScale('right').applyOptions({ autoScale: true })
     setHoverTime(null)
-  }, [candles, timeframe, resetToken])
+  }, [candles, timeframe, resetToken, fitAll])
+
+  useEffect(() => {
+    markersRef.current?.setMarkers(markers ? [...markers] : [])
+  }, [markers, candles])
 
   const shown = hoverTime !== null ? byTime.get(hoverTime) : undefined
   const candle = candles[shown ?? candles.length - 1]

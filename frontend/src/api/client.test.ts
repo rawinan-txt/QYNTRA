@@ -63,3 +63,61 @@ describe('other endpoints', () => {
     expect(fn.mock.calls[0]![0]).toBe('/api/v1/datasets/XAUUSD')
   })
 })
+
+describe('backtesting endpoints', () => {
+  const req = {
+    symbol: 'XAUUSD',
+    timeframe: 'H4',
+    start: null,
+    end: null,
+    strategy: { id: 'ema_cross', params: { fast: 20, slow: 50 } },
+    direction: 'both',
+    initial_capital: 10000,
+    sizing: { mode: 'fixed_lots', lots: 0.1, risk_percent: 1, percent: 100 },
+    costs: { spread: 0.3, slippage: 0.1, commission_per_lot: 3.5 },
+    risk: { stop_loss: null, take_profit: null },
+  } as const
+
+  it('unwraps strategies from GET /strategies', async () => {
+    const fn = mockFetch(async () => json({ strategies: [{ id: 'ema_cross' }] }))
+    expect(await api.strategies()).toEqual([{ id: 'ema_cross' }])
+    expect(fn.mock.calls[0]![0]).toBe('/api/v1/strategies')
+  })
+
+  it('POSTs the JSON body to /backtests and returns the parsed result', async () => {
+    const fn = mockFetch(async () => json({ id: 'bt_1', trades: [] }))
+    const res = await api.runBacktest(req)
+    expect(res).toEqual({ id: 'bt_1', trades: [] })
+    const [url, init] = fn.mock.calls[0]!
+    expect(url).toBe('/api/v1/backtests')
+    expect(init?.method).toBe('POST')
+    expect((init?.headers as Record<string, string>)['Content-Type']).toBe('application/json')
+    expect(JSON.parse(init?.body as string)).toEqual(req)
+  })
+
+  it.each(['INVALID_STRATEGY', 'INVALID_PARAMS', 'INSUFFICIENT_DATA'] as const)('maps %s errors', async (code) => {
+    mockFetch(async () => json({ error: { code, message: `msg ${code}` } }, 400))
+    const err = await api.runBacktest(req).catch((e: unknown) => e)
+    expect(err).toBeInstanceOf(ApiError)
+    expect(err).toMatchObject({ code, message: `msg ${code}`, status: 400 })
+  })
+
+  it('maps network failure on POST and propagates aborts', async () => {
+    mockFetch(async () => {
+      throw new TypeError('Failed to fetch')
+    })
+    expect(await api.runBacktest(req).catch((e: unknown) => e)).toMatchObject({ code: 'NETWORK' })
+    mockFetch(async () => {
+      throw new DOMException('aborted', 'AbortError')
+    })
+    expect(isAbortError(await api.runBacktest(req).catch((e: unknown) => e))).toBe(true)
+  })
+
+  it('adds start/end to ohlc only when given', async () => {
+    const fn = mockFetch(async () => json({ candles: [] }))
+    await api.ohlc('XAUUSD', 'H4', 20000, undefined, { start: '2024-01-01T00:00:00Z', end: null })
+    expect(fn.mock.calls[0]![0]).toBe(
+      '/api/v1/ohlc?symbol=XAUUSD&timeframe=H4&limit=20000&start=2024-01-01T00%3A00%3A00Z',
+    )
+  })
+})

@@ -5,22 +5,26 @@ interface Props {
   timeframe: Timeframe
   onTimeframe: (t: Timeframe) => void
   onReset: () => void
+  backtestOpen: boolean
+  hasResult: boolean
+  onToggleBacktest: () => void
 }
 
-export function Toolbar({ timeframe, onTimeframe, onReset }: Props) {
+export function Toolbar({ timeframe, onTimeframe, onReset, backtestOpen, hasResult, onToggleBacktest }: Props) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return
       const el = e.target as HTMLElement | null
-      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return
+      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable)) return
       const idx = ['1', '2', '3'].indexOf(e.key)
       const tf = idx >= 0 ? TIMEFRAMES[idx] : undefined
       if (tf) onTimeframe(tf)
       else if (e.key === 'f' || e.key === 'F') onReset()
+      else if (e.key === 'b' || e.key === 'B') onToggleBacktest()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [onTimeframe, onReset])
+  }, [onTimeframe, onReset, onToggleBacktest])
 
   return (
     <div className="flex h-10 shrink-0 items-center gap-2 border-b border-line bg-bg px-3 sm:px-4">
@@ -50,6 +54,18 @@ export function Toolbar({ timeframe, onTimeframe, onReset }: Props) {
         className="rounded border border-line bg-surface px-2.5 py-1 text-xs text-muted transition-colors hover:text-text"
       >
         Fit
+      </button>
+      <button
+        type="button"
+        aria-pressed={backtestOpen}
+        onClick={onToggleBacktest}
+        title="Backtesting workspace (B)"
+        className={`ml-1 flex items-center gap-1.5 rounded border px-2.5 py-1 text-xs transition-colors ${
+          backtestOpen ? 'border-gold/60 bg-gold/10 text-gold' : 'border-line bg-surface text-muted hover:text-text'
+        }`}
+      >
+        Backtest
+        {hasResult && <span className="size-1.5 rounded-full bg-gold" aria-label="results available" />}
       </button>
       <div className="ml-auto flex items-center gap-2 text-[11px] text-faint">
         <span className="num rounded border border-line px-1.5 py-0.5 text-muted">BID</span>

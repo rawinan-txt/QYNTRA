@@ -1,9 +1,12 @@
 import type {
   ApiErrorCode,
+  BacktestRequest,
+  BacktestResult,
   DatasetInfo,
   HealthResponse,
   Instrument,
   OhlcResponse,
+  StrategyInfo,
   Timeframe,
 } from './types'
 
@@ -41,10 +44,10 @@ async function parseError(res: Response): Promise<ApiError> {
   return new ApiError('UNKNOWN', `Request failed with HTTP ${res.status}`, res.status)
 }
 
-async function getJson<T>(path: string, signal?: AbortSignal): Promise<T> {
+async function requestJson<T>(path: string, init: RequestInit): Promise<T> {
   let res: Response
   try {
-    res = await fetch(`${BASE}${path}`, { signal, headers: { Accept: 'application/json' } })
+    res = await fetch(`${BASE}${path}`, init)
   } catch (e) {
     if (isAbortError(e)) throw e
     throw new ApiError('NETWORK', 'Cannot reach the API server.', null)
@@ -58,14 +61,39 @@ async function getJson<T>(path: string, signal?: AbortSignal): Promise<T> {
   }
 }
 
+function getJson<T>(path: string, signal?: AbortSignal): Promise<T> {
+  return requestJson<T>(path, { signal, headers: { Accept: 'application/json' } })
+}
+
+function postJson<T>(path: string, body: unknown, signal?: AbortSignal): Promise<T> {
+  return requestJson<T>(path, {
+    method: 'POST',
+    signal,
+    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+}
+
+export interface OhlcRange {
+  /** ISO-8601 UTC or epoch seconds, inclusive. */
+  start?: string | number | null
+  end?: string | number | null
+}
+
 export const api = {
   health: (signal?: AbortSignal) => getJson<HealthResponse>('/health', signal),
   instruments: (signal?: AbortSignal) =>
     getJson<{ instruments: Instrument[] }>('/instruments', signal).then((r) => r.instruments),
   dataset: (symbol: string, signal?: AbortSignal) =>
     getJson<DatasetInfo>(`/datasets/${encodeURIComponent(symbol)}`, signal),
-  ohlc: (symbol: string, timeframe: Timeframe, limit = 5000, signal?: AbortSignal) => {
+  ohlc: (symbol: string, timeframe: Timeframe, limit = 5000, signal?: AbortSignal, range?: OhlcRange) => {
     const q = new URLSearchParams({ symbol, timeframe, limit: String(limit) })
+    if (range?.start != null) q.set('start', String(range.start))
+    if (range?.end != null) q.set('end', String(range.end))
     return getJson<OhlcResponse>(`/ohlc?${q.toString()}`, signal)
   },
+  strategies: (signal?: AbortSignal) =>
+    getJson<{ strategies: StrategyInfo[] }>('/strategies', signal).then((r) => r.strategies),
+  runBacktest: (req: BacktestRequest, signal?: AbortSignal) =>
+    postJson<BacktestResult>('/backtests', req, signal),
 }

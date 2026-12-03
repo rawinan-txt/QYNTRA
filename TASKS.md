@@ -27,3 +27,29 @@
 - [x] F6 Data source / retrieval time / coverage / "BID · UTC" status display
 - [x] F7 Premium dark terminal UI, responsive; loading/error/no-data states
 - [x] F8 Vitest tests for API mapping + formatting utilities
+
+# Tasks — Phase 2: Backtesting (2026-12-03 → 2026-12-08)
+Spec: `docs/BACKTESTING.md` (methodology), `docs/API_CONTRACT.md` v1.1 (wire format).
+
+## Lead (Opus 5.5) — docs, review, integration, commits
+- [x] P2-L1 Backtesting methodology + API contract v1.1
+- [x] P2-L2 Spawn teammates, coordinate
+- [x] P2-L3 Quant review + independent hand-calculated verification
+- [x] P2-L4 Integration, end-to-end on the real dataset, regression (Phase 1 intact)
+- [x] P2-L5 Docs + milestone commit
+
+## Backend Quant Engineer (Sonnet 5.5) — owns `backend/**`
+- [x] P2-B1 Indicators (EMA, Wilder RSI) exactly per spec
+- [x] P2-B2 Strategies `ema_cross`, `rsi_reversion` (causal, no look-ahead)
+- [x] P2-B3 Bar-by-bar engine: next-open fills, long/short, reversal, costs, SL/TP with SL-first rule, sizing modes, end-of-data close
+- [x] P2-B4 Metrics (return, CAGR, Sharpe, max DD, win rate, PF, …)
+- [x] P2-B5 `GET /strategies`, `POST /backtests`, error codes, CORS POST
+- [x] P2-B6 pytest suite (hand-computed expectations, look-ahead test, API tests)
+
+## Frontend Engineer (Sonnet 5.5) — owns `frontend/**`
+- [x] P2-F1 Types + API client for v1.1
+- [x] P2-F2 Backtesting Workspace: strategy selector, parameter controls (from `/strategies`), costs/risk/sizing, Run
+- [x] P2-F3 Equity curve + drawdown, metrics dashboard, trade history table, assumptions/disclaimer
+- [x] P2-F4 Buy/Sell markers on the existing chart
+- [x] P2-F5 Loading / error / empty states, responsive layout
+- [x] P2-F6 Vitest tests

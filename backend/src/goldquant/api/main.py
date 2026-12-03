@@ -6,16 +6,22 @@ from datetime import datetime, timezone
 import pandas as pd
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
+from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from pydantic import ValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from .. import __version__
 from ..config import INSTRUMENTS, TIMEFRAMES
+from ..backtest.config import BacktestRequest
+from ..backtest.runner import InsufficientData, run as run_backtest
+from ..backtest.strategies import STRATEGIES, InvalidParams, InvalidStrategy, get_strategy
 from ..market.service import MarketDataService, NoData, UnknownSymbol, UnknownTimeframe
 
 PREFIX = "/api/v1"
-STATUS = {"INVALID_SYMBOL": 404, "INVALID_TIMEFRAME": 400, "INVALID_RANGE": 400, "NO_DATA": 404, "INTERNAL": 500}
+STATUS = {"INVALID_SYMBOL": 404, "INVALID_TIMEFRAME": 400, "INVALID_RANGE": 400, "NO_DATA": 404,
+          "INVALID_STRATEGY": 400, "INVALID_PARAMS": 400, "INSUFFICIENT_DATA": 400, "INTERNAL": 500}
 
 
 class ApiError(Exception):
@@ -51,7 +57,7 @@ def create_app(service: MarketDataService | None = None) -> FastAPI:
     app.add_middleware(
         CORSMiddleware,
         allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
-        allow_methods=["GET"],
+        allow_methods=["GET", "POST"],
         allow_headers=["*"],
     )
 
@@ -149,6 +155,49 @@ def create_app(service: MarketDataService | None = None) -> FastAPI:
             "truncated": truncated,
             "candles": candles,
         }
+
+    @app.get(f"{PREFIX}/strategies")
+    def strategies():
+        return {"strategies": [
+            {"id": st.id, "name": st.name, "description": st.description,
+             "params": [p.to_dict() for p in st.params_spec()], "constraints": list(st.constraints)}
+            for st in STRATEGIES.values()]}
+
+    @app.post(f"{PREFIX}/backtests")
+    async def backtests(request: Request):
+        try:
+            body = await request.json()
+        except Exception:
+            raise ApiError("INVALID_PARAMS", "Request body must be valid JSON")
+        if not isinstance(body, dict):
+            raise ApiError("INVALID_PARAMS", "Request body must be a JSON object")
+        try:
+            req = BacktestRequest.model_validate(body)
+        except ValidationError as e:
+            raise ApiError("INVALID_PARAMS", "Invalid request body: " + "; ".join(
+                f"{'.'.join(str(p) for p in x['loc']) or 'body'}: {x['msg']}" for x in e.errors()))
+        if req.symbol not in INSTRUMENTS:
+            raise UnknownSymbol(req.symbol)
+        if req.timeframe not in TIMEFRAMES:
+            raise UnknownTimeframe(req.timeframe)
+        s = parse_time("start", str(req.start)) if req.start is not None else None
+        e = parse_time("end", str(req.end)) if req.end is not None else None
+        if s is not None and e is not None and s > e:
+            raise ApiError("INVALID_RANGE", "Parameter 'start' must not be after 'end'")
+        try:
+            strat = get_strategy(req.strategy.id)
+            params = strat.resolve(req.strategy.params)
+        except InvalidStrategy as ex:
+            raise ApiError("INVALID_STRATEGY", str(ex))
+        except InvalidParams as ex:
+            raise ApiError("INVALID_PARAMS", str(ex))
+        meta = svc.metadata(req.symbol)
+        df = svc.frame(req.symbol, req.timeframe)
+        try:
+            return await run_in_threadpool(
+                run_backtest, req, strat, params, df, s, e, meta["retrieved_at"], meta["source"]["provider"])
+        except InsufficientData as ex:
+            raise ApiError("INSUFFICIENT_DATA", str(ex))
 
     return app
 

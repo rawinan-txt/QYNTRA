@@ -26,7 +26,7 @@ A zero-budget XAU/USD quantitative research and **historical paper trading** pla
  │              + data/parquet/XAUUSD/meta.json (provenance, stats) │
  │ market/      resample (H1 → H4, D1), query service               │
  │ api/         FastAPI routers (/api/v1/...)                       │
- │ [future] backtest/  strategy engine over market/ service         │
+ │ backtest/   indicators, strategies, bar-by-bar engine, metrics   │
  │ [future] paper/     simulated broker, order book, P&L ledger     │
  └──────────────────────────────┬───────────────────────────────────┘
                                 │ JSON over HTTP (contract v1)
@@ -52,7 +52,7 @@ A zero-budget XAU/USD quantitative research and **historical paper trading** pla
 ## Extensibility for backtesting and paper trading
 - `market.service.MarketDataService` is the only read path for candles. The API, the backtester and the paper broker all use it.
 - Candles are plain columnar data (`ts`, OHLCV), ready for vectorized backtests.
-- Planned APIs (not in v1): `POST /api/v1/backtests`, `GET /api/v1/backtests/{id}`, `/api/v1/paper/accounts`, `/api/v1/paper/orders`. Paper trading replays historical bars (bar-by-bar clock), so there is no live execution path.
+- Backtesting (v1.1, see `docs/BACKTESTING.md`): `GET /api/v1/strategies`, `POST /api/v1/backtests`. Planned: `GET /api/v1/backtests/{id}`, `/api/v1/paper/accounts`, `/api/v1/paper/orders`. Paper trading replays historical bars (bar-by-bar clock), so there is no live execution path.
 
 ## Repository layout & ownership
 | Path | Owner |
