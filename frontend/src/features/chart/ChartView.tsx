@@ -1,0 +1,110 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import {
+  CandlestickSeries,
+  ColorType,
+  CrosshairMode,
+  createChart,
+  type IChartApi,
+  type ISeriesApi,
+  type UTCTimestamp,
+} from 'lightweight-charts'
+import type { Candle, Timeframe } from '../../api/types'
+import { DEFAULT_VISIBLE_BARS, toChartData } from '../../lib/chartData'
+import { OhlcLegend } from './OhlcLegend'
+
+const UP = '#26a69a'
+const DOWN = '#ef5350'
+
+interface Props {
+  candles: readonly Candle[]
+  timeframe: Timeframe
+  /** Increment to fit/reset the viewport to recent data. */
+  resetToken: number
+}
+
+export function ChartView({ candles, timeframe, resetToken }: Props) {
+  const hostRef = useRef<HTMLDivElement>(null)
+  const chartRef = useRef<IChartApi | null>(null)
+  const seriesRef = useRef<ISeriesApi<'Candlestick'> | null>(null)
+  const [hoverTime, setHoverTime] = useState<number | null>(null)
+
+  const byTime = useMemo(() => new Map(candles.map((c, i) => [c.t, i])), [candles])
+  const byTimeRef = useRef(byTime)
+  useEffect(() => {
+    byTimeRef.current = byTime
+  }, [byTime])
+
+  useEffect(() => {
+    const host = hostRef.current
+    if (!host) return
+    const chart = createChart(host, {
+      autoSize: true,
+      layout: {
+        background: { type: ColorType.Solid, color: '#0b0d10' },
+        textColor: '#8a94a1',
+        fontFamily: 'ui-monospace, Consolas, monospace',
+        fontSize: 11,
+        attributionLogo: true,
+      },
+      grid: { vertLines: { color: '#161b22' }, horzLines: { color: '#161b22' } },
+      rightPriceScale: { borderColor: '#232a33', scaleMargins: { top: 0.08, bottom: 0.06 } },
+      timeScale: {
+        borderColor: '#232a33',
+        timeVisible: true,
+        secondsVisible: false,
+        rightOffset: 6,
+      },
+      crosshair: {
+        mode: CrosshairMode.Normal,
+        vertLine: { color: '#5d6672', labelBackgroundColor: '#232a33' },
+        horzLine: { color: '#5d6672', labelBackgroundColor: '#232a33' },
+      },
+      handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false },
+      handleScale: { mouseWheel: true, pinch: true, axisPressedMouseMove: true },
+      // lightweight-charts renders timestamps as-is (UTC); the UI labels this explicitly.
+    })
+    const series = chart.addSeries(CandlestickSeries, {
+      upColor: UP,
+      downColor: DOWN,
+      borderUpColor: UP,
+      borderDownColor: DOWN,
+      wickUpColor: UP,
+      wickDownColor: DOWN,
+      priceFormat: { type: 'price', precision: 2, minMove: 0.01 },
+    })
+    chart.subscribeCrosshairMove((p) => {
+      const t = p.time as UTCTimestamp | undefined
+      setHoverTime(t !== undefined && byTimeRef.current.has(t) ? t : null)
+    })
+    chartRef.current = chart
+    seriesRef.current = series
+    return () => {
+      chart.remove()
+      chartRef.current = null
+      seriesRef.current = null
+    }
+  }, [])
+
+  // Set data and show recent bars whenever the dataset/timeframe changes, or reset is requested.
+  useEffect(() => {
+    const chart = chartRef.current
+    const series = seriesRef.current
+    if (!chart || !series) return
+    series.setData(toChartData(candles))
+    const n = candles.length
+    const visible = DEFAULT_VISIBLE_BARS[timeframe]
+    chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, n - visible), to: n + 5 })
+    chart.priceScale('right').applyOptions({ autoScale: true })
+    setHoverTime(null)
+  }, [candles, timeframe, resetToken])
+
+  const shown = hoverTime !== null ? byTime.get(hoverTime) : undefined
+  const candle = candles[shown ?? candles.length - 1]
+
+  return (
+    <div className="relative h-full w-full">
+      <div ref={hostRef} className="absolute inset-0" aria-label="XAU/USD candlestick chart" role="img" />
+      {candle && <OhlcLegend candle={candle} live={shown === undefined} timeframe={timeframe} />}
+    </div>
+  )
+}

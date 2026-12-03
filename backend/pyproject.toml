@@ -1,0 +1,27 @@
+[project]
+name = "goldquant"
+version = "0.1.0"
+description = "GoldQuant Lab backend: XAU/USD historical research data and API"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "fastapi>=0.165.1",
+    "pandas>=3.1.2",
+    "pyarrow>=26.0.1",
+    "uvicorn>=0.55.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/goldquant"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.29.0",
+    "pytest>=9.2.0",
+]

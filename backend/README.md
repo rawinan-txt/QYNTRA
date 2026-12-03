@@ -1,0 +1,42 @@
+# GoldQuant Lab backend
+
+Python 3.13 (uv-managed), FastAPI, pandas, pyarrow. Implements `docs/API_CONTRACT.md` v1.
+Historical research and paper trading only. Nothing here places real orders.
+
+## Setup
+```
+cd backend
+uv python install 3.13     # once
+uv sync
+```
+
+## Ingest data (Dukascopy XAUUSD BID hourly candles)
+```
+uv run python -m goldquant.ingest --symbol XAUUSD --start 2023-01 --end now            # online (throttled)
+uv run python -m goldquant.ingest --symbol XAUUSD --start 2023-01 --end now --offline  # rebuild from local cache only, zero network
+```
+- Downloads one hourly file per month (0-based month in the URL). The current month has no monthly file, so per-day minute files are aggregated to H1 (UTC hour buckets). The in-progress hour is never stored.
+- The feed rate-limits hard: requests are spaced at least 1.5 s apart and retried with bounded exponential backoff (4 attempts: 5/10/20 s); if a file still fails, the run stops (no hammering). Never bypass provider limits.
+- Raw files are cached in `data/raw/XAUUSD/`. Completed months are never re-downloaded, so an interrupted run resumes from cache. The current month and today are always re-fetched.
+- Output: `data/parquet/XAUUSD/H1.parquet` and `meta.json` (provenance and validation report).
+- Data root: env var `GOLDQUANT_DATA_DIR` (default `backend/data`).
+
+Validation: flat zero-volume (non-trading) bars are dropped; OHLC-inconsistent rows, non-positive prices and duplicate timestamps are rejected; bar-to-bar close jumps over 10% are counted but kept.
+
+## Run the API
+```
+uv run uvicorn goldquant.api.main:app --port 8000
+```
+Without ingested data the server starts and data endpoints return `NO_DATA` (404).
+
+## Tests
+```
+uv run pytest
+```
+No network access. All candle data in tests is a hand-written fixture, not market data.
+
+## Layout
+`src/goldquant/` : `ingestion/` (downloader, decoder, validate), `storage/` (parquet + meta), `market/` (resample, `MarketDataService`, the single read path for the API and future backtester), `api/`, `ingest.py` (CLI).
+
+## Data licensing
+Market data comes from the Dukascopy historical datafeed and is used for personal research only. It must not be redistributed. `backend/data/` is gitignored and the data is never committed.
