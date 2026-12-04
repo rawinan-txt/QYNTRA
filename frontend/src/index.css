@@ -1,19 +1,41 @@
 @import "tailwindcss";
 
 @theme {
-  --color-bg: #0b0d10;
-  --color-surface: #11151a;
-  --color-surface-2: #161b22;
-  --color-line: #232a33;
-  --color-line-strong: #323b47;
-  --color-text: #d7dce2;
-  --color-muted: #8a94a1;
-  --color-faint: #7d8794;
-  --color-gold: #d4af37;
-  --color-up: #26a69a;
-  --color-down: #ef5350;
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* Modern FinTech palette (UX overhaul). Mirrored for canvas charts in src/lib/theme.ts. */
+  --color-bg: #0b1120;
+  --color-surface: #151e30;
+  --color-surface-2: #1b2638;
+  --color-line: #26324a;
+  --color-line-strong: #334360;
+  --color-text: #e8eef8;
+  --color-muted: #94a3b8;
+  --color-faint: #8391a7;
+  --color-primary: #3b82f6;
+  --color-primary-strong: #2563eb;
+  --color-up: #22c55e;
+  --color-down: #ef4444;
+  --color-warn: #f59e0b;
+  /* DEPRECATED alias kept only during the migration: every `*-gold` class must move to primary (actions, selection)
+     or warn (warnings). The Lead removes this alias in UX-4; a grep for "gold" in src/ must then be empty. */
+  --color-gold: #3b82f6;
+
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", "JetBrains Mono", Consolas, monospace;
+
+  /* Type scale (px): 11 caption · 12 body-sm · 13 body · 15 title · 18 heading · 24 display */
+  --text-caption: 0.6875rem;
+  --text-body-sm: 0.75rem;
+  --text-body: 0.8125rem;
+  --text-title: 0.9375rem;
+  --text-heading: 1.125rem;
+  --text-display: 1.5rem;
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.35);
+  --shadow-pop: 0 8px 24px rgb(0 0 0 / 0.45);
 }
 
 html, body, #root { height: 100%; }
@@ -27,10 +49,10 @@ body {
   overflow: hidden;
 }
 .num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
-:focus-visible { outline: 2px solid var(--color-gold); outline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 @keyframes shimmer { 0% { background-position: -200% 0 } 100% { background-position: 200% 0 } }
 .skeleton {
-  background: linear-gradient(90deg, #11151a 25%, #1a2029 50%, #11151a 75%);
+  background: linear-gradient(90deg, #151e30 25%, #1f2a40 50%, #151e30 75%);
   background-size: 200% 100%;
   animation: shimmer 1.6s linear infinite;
 }
