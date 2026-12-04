@@ -34,7 +34,7 @@ export function Dialog({ open, onClose, title, description, children, footer, bu
         aria-labelledby={titleId}
         aria-describedby={description ? descId : undefined}
         tabIndex={-1}
-        className="relative flex max-h-[90dvh] w-full max-w-md flex-col rounded-t-lg border border-line-strong bg-surface shadow-pop sm:rounded-lg"
+        className="gq-pop relative flex max-h-[90dvh] w-full max-w-md flex-col rounded-t-lg border border-line-strong bg-surface shadow-pop sm:rounded-lg"
       >
         <div className="flex items-start justify-between gap-3 border-b border-line px-4 py-3">
           <h2 id={titleId} className="text-[15px] font-semibold leading-6 text-text">{title}</h2>

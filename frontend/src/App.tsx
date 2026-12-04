@@ -24,7 +24,7 @@ function Fallback({ label }: { label: string }) {
 
 function Slot({ hidden, id, children }: { hidden: boolean; id: WorkspaceId; children: ReactNode }) {
   return (
-    <div data-workspace={id} hidden={hidden} className={hidden ? 'hidden' : 'flex h-full min-h-0 min-w-0 flex-col'}>
+    <div data-workspace={id} hidden={hidden} className={hidden ? 'hidden' : 'gq-page flex h-full min-h-0 min-w-0 flex-col'}>
       <Suspense fallback={<Fallback label={`Loading ${WORKSPACE_LABEL[id]}`} />}>{children}</Suspense>
     </div>
   )
