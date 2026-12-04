@@ -1,4 +1,5 @@
 import type { Tone } from '../../lib/backtestFormat'
+import { Term } from '../../components/ui/Term'
 
 export const TONE_CLASS: Record<Tone, string> = { up: 'text-up', down: 'text-down', neutral: 'text-text' }
 
@@ -71,7 +72,7 @@ export function Segmented<T extends string>({
 export function Stat({ label, value, tone = 'neutral', hint }: { label: string; value: string; tone?: Tone; hint?: string }) {
   return (
     <div className="rounded border border-line bg-surface px-3 py-2">
-      <div className="text-[10px] uppercase tracking-wider text-faint">{label}</div>
+      <div className="text-[10px] uppercase tracking-wider text-muted"><Term label={label} /></div>
       <div className={`num text-base font-medium ${TONE_CLASS[tone]}`}>{value}</div>
       {hint && <div className="num text-[10px] text-faint">{hint}</div>}
     </div>

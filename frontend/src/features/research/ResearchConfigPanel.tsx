@@ -28,6 +28,7 @@ const DIRECTIONS: { value: TradeDirection; label: string }[] = [
 
 export function ResearchConfigPanel({ config, strategies, disabled, onRun }: Props) {
   const [form, setForm] = useState<ResearchForm>(() => defaultResearchForm(config, strategies))
+  const [submitted, setSubmitted] = useState(false)
   const strategy = strategies.find((s) => s.id === form.strategyId)
   const v = useMemo(() => validateResearch(form, strategy, config), [form, strategy, config])
   const hasErrors = Object.keys(v.errors).length > 0
@@ -60,6 +61,7 @@ export function ResearchConfigPanel({ config, strategies, disabled, onRun }: Pro
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
+    setSubmitted(true)
     if (disabled || hasErrors || !strategy) return
     onRun(buildResearchRequest(form, strategy))
   }
@@ -102,10 +104,10 @@ export function ResearchConfigPanel({ config, strategies, disabled, onRun }: Pro
             options={config.objectives.map((o) => ({ value: o.id, label: o.label }))}
           />
           <Field label="Start (UTC)" error={v.errors.start}>
-            <input type="date" value={form.start} onChange={(e) => set('start', e.target.value)} className="num w-full rounded border border-line bg-bg px-2 py-1.5 text-text" />
+            <input type="date" value={form.start} onChange={(e) => set('start', e.target.value)} aria-invalid={!!v.errors.start} className="num w-full rounded border border-line bg-bg px-2 py-1.5 text-text" />
           </Field>
           <Field label="End (UTC)" error={v.errors.end}>
-            <input type="date" value={form.end} onChange={(e) => set('end', e.target.value)} className="num w-full rounded border border-line bg-bg px-2 py-1.5 text-text" />
+            <input type="date" value={form.end} onChange={(e) => set('end', e.target.value)} aria-invalid={!!v.errors.end} className="num w-full rounded border border-line bg-bg px-2 py-1.5 text-text" />
           </Field>
         </div>
         <Select
@@ -207,9 +209,12 @@ export function ResearchConfigPanel({ config, strategies, disabled, onRun }: Pro
       />
 
       <div className="sticky bottom-0 -mx-3 border-t border-line bg-surface px-3 py-2">
+        {submitted && hasErrors && (
+          <p role="status" className="mb-1.5 text-[11px] text-down">Fix the highlighted fields to run.</p>
+        )}
         <button
           type="submit"
-          disabled={disabled || hasErrors}
+          disabled={disabled}
           className="w-full rounded border border-gold/60 bg-gold/10 px-3 py-2 text-xs font-medium text-gold transition-colors hover:bg-gold/20 disabled:cursor-not-allowed disabled:opacity-40"
         >
           {disabled ? 'Job in progress…' : form.kind === 'optimize' ? 'Run optimization' : 'Run walk-forward'}

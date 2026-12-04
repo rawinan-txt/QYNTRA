@@ -99,3 +99,17 @@ Spec: `docs/PAPER_TRADING.md`, `docs/API_CONTRACT.md` v1.4 "Paper trading".
 - [x] P4-F3 Order panel, positions (SL/TP modify, close), pending orders, account dashboard
 - [x] P4-F4 Closed trades + journal notes, events log, session summary, equity curve
 - [x] P4-F5 States, responsive, tests
+
+## Phase 5 — Final polish & portfolio (2026-12-04)
+File ownership: **Lead** = `backend/**`, `docs/API_CONTRACT.md`, `docs/REPORTS.md`, `docs/screenshots/**`, existing root docs (ARCHITECTURE, PROGRESS, TASKS, NEXT_STEPS, CLAUDE). **Frontend** = `frontend/**`. **Docs** = `README.md`, `docs/CASE_STUDY.md`, `docs/METHODOLOGY.md`, `docs/SETUP.md`, `docs/DEMO.md`.
+- [x] P5-L1 Audit: baseline 175 backend + 139 frontend tests green; UI audit at 1440 px and 390 px
+- [x] P5-L2 Contract v1.5: research reports endpoints
+- [x] P5-L3 Backend report generator (HTML + Markdown from saved results only) + endpoints + tests
+- [x] P5-L4 Integration QA, real-data checks, browser e2e (desktop + mobile), screenshots
+- [x] P5-L5 Docs (PROGRESS, NEXT_STEPS, ARCHITECTURE, TASKS), commit
+- [x] P5-F1 Mobile Terminal layout (toolbar overflow, chart height), premature form validation, empty/loading/error states
+- [x] P5-F2 Metric tooltips, risk/coverage labels, navigation consistency, accessibility
+- [x] P5-F3 Saved reports panel in Research (list, re-open result, open/print HTML, download Markdown)
+- [x] P5-F4 Code splitting (lazy workspaces), rerender/table/chart hygiene; bundle < 500 kB per chunk
+- [x] P5-D1 README (portfolio grade), architecture diagram (Mermaid)
+- [x] P5-D2 Methodology, reproducibility/setup & troubleshooting, case study, demo walkthrough, limitations & roadmap

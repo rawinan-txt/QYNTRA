@@ -3,6 +3,7 @@ import type { ApiError } from '../../api/client'
 import type { PaperSession } from '../../api/types'
 import { formatPrice, formatUtc } from '../../lib/format'
 import { PAPER_ASSUMPTIONS, PAPER_DISCLAIMER, replayLabel, STATUS_LABEL, STATUS_TONE } from '../../lib/paperFormat'
+import { InlineError, LoadingBlock } from '../../components/layout/States'
 import { Badge, Section } from '../research/ui'
 import { ConfirmButton } from './ConfirmButton'
 import { EventsLog, Journal, PaperEquity } from './Journal'
@@ -70,21 +71,21 @@ function ActiveSession({
     if (load.status === 'error') {
       return (
         <div className="flex flex-1 items-center justify-center p-4">
-          <div role="alert" className="flex max-w-lg flex-col gap-2 rounded border border-down/50 bg-down/10 p-4 text-xs text-muted">
-            <div className="text-sm font-medium text-text">Could not load the session</div>
-            <div>
-              {load.error.isNetwork ? 'API unreachable. Start the backend.' : load.error.message}{' '}
-              <span className="num text-down">{load.error.code}</span>
-            </div>
-            <div className="flex gap-2">
-              <button type="button" onClick={p.reload} className="rounded border border-gold/60 px-3 py-1.5 text-gold hover:bg-gold/10">Retry</button>
-              <button type="button" onClick={onClose} className="rounded border border-line px-3 py-1.5 text-muted hover:text-text">Back to sessions</button>
-            </div>
+          <div className="w-full max-w-lg">
+            <InlineError error={load.error} title="Could not load the session" networkHint="API unreachable. Start the backend." onRetry={p.reload}>
+              <div>
+                <button type="button" onClick={onClose} className="mt-2 rounded border border-line px-3 py-1.5 text-muted hover:text-text">Back to sessions</button>
+              </div>
+            </InlineError>
           </div>
         </div>
       )
     }
-    return <div className="skeleton m-3 min-h-60 flex-1 rounded" role="status" aria-label="Loading session" />
+    return (
+      <div className="flex flex-1 p-3">
+        <LoadingBlock label="Loading session" className="min-h-60 flex-1" />
+      </div>
+    )
   }
 
   const { session } = data

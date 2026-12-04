@@ -1,16 +1,19 @@
-import { useCallback, useMemo, useState } from 'react'
+import { lazy, Suspense, useCallback, useMemo, useState } from 'react'
 import { ApiError } from '../../api/client'
 import type { BacktestResult, Timeframe } from '../../api/types'
 import { ChartView } from '../chart/ChartView'
 import { useMarketData, type CandleWindow } from '../chart/useMarketData'
-import { ConfigPanel } from '../../features/backtest/ConfigPanel'
-import { ResultsPanel, type ResultsView } from '../../features/backtest/ResultsPanel'
+import type { ResultsView } from '../../features/backtest/ResultsPanel'
 import { useBacktestRun, useStrategies } from '../../features/backtest/useBacktest'
 import { Header } from '../../components/layout/Header'
 import { StatusBar } from '../../components/layout/StatusBar'
-import { ChartSkeleton, ErrorPanel } from '../../components/layout/States'
+import { ChartSkeleton, ErrorPanel, InlineError, LoadingBlock } from '../../components/layout/States'
 import { Toolbar, type Workspace } from '../../components/layout/Toolbar'
 import { tradesToMarkers } from '../../lib/chartMarkers'
+
+// The backtest panel is only needed once opened (B), so it is split out of the initial bundle.
+const ConfigPanel = lazy(() => import('../../features/backtest/ConfigPanel').then((m) => ({ default: m.ConfigPanel })))
+const ResultsPanel = lazy(() => import('../../features/backtest/ResultsPanel').then((m) => ({ default: m.ResultsPanel })))
 
 const SYMBOL = 'XAUUSD'
 /** Max candles the API returns; used while a backtest is shown so markers cover its range. */
@@ -71,7 +74,7 @@ export function TerminalWorkspace({ workspace, onWorkspace }: Props) {
   else if (result) view = { status: 'ready', result }
 
   return (
-    <div className={workspace === 'terminal' ? 'flex h-full flex-col' : 'hidden'}>
+    <div className={workspace === 'terminal' ? 'flex h-full min-w-0 flex-col overflow-x-hidden' : 'hidden'}>
       <Header candles={ohlc?.candles ?? []} />
       <Toolbar
         workspace={workspace}
@@ -90,37 +93,31 @@ export function TerminalWorkspace({ workspace, onWorkspace }: Props) {
             className="shrink-0 border-b border-line bg-surface lg:w-80 lg:overflow-y-auto lg:border-b-0 lg:border-r"
           >
             {strategies.state.status === 'loading' && (
-              <div className="skeleton m-3 h-40 rounded" role="status" aria-label="Loading strategies" />
+              <div className="p-3"><LoadingBlock label="Loading strategies" className="h-40" /></div>
             )}
             {strategies.state.status === 'error' && (
-              <div className="p-3 text-xs">
-                <div role="alert" className="rounded border border-down/50 bg-down/10 p-2 text-muted">
-                  {strategies.state.error.isNetwork
-                    ? 'API unreachable. Start the backend to load strategies.'
-                    : strategies.state.error.message}
-                  <span className="num ml-1 text-down">{strategies.state.error.code}</span>
-                </div>
-                <button
-                  type="button"
-                  onClick={strategies.retry}
-                  className="mt-2 rounded border border-gold/60 px-3 py-1.5 text-gold hover:bg-gold/10"
-                >
-                  Retry
-                </button>
+              <div className="p-3">
+                <InlineError
+                  error={strategies.state.error}
+                  networkHint="API unreachable. Start the backend to load strategies."
+                  onRetry={strategies.retry}
+                />
               </div>
             )}
             {strategies.state.status === 'ready' && (
-              <ConfigPanel
-                strategies={strategies.state.strategies}
-                running={run.state.status === 'running'}
-                error={run.state.status === 'error' ? run.state.error : null}
-                onRun={run.run}
-                onCancel={run.cancel}
-              />
+              <Suspense fallback={<div className="p-3"><LoadingBlock label="Loading backtest form" className="h-40" /></div>}>
+                <ConfigPanel
+                  strategies={strategies.state.strategies}
+                  running={run.state.status === 'running'}
+                  error={run.state.status === 'error' ? run.state.error : null}
+                  onRun={run.run}
+                  onCancel={run.cancel}
+                />
+              </Suspense>
             )}
           </aside>
         )}
-        <div className="flex min-w-0 flex-col lg:min-h-0 lg:flex-1">
+        <div className="flex min-w-0 flex-1 flex-col lg:min-h-0">
           <main
             className={`relative bg-bg ${
               panelOpen ? 'h-[60vh] shrink-0 lg:h-auto lg:min-h-0 lg:flex-[3]' : 'min-h-80 flex-1'
@@ -165,7 +162,9 @@ export function TerminalWorkspace({ workspace, onWorkspace }: Props) {
               aria-label="Backtest results"
               className="shrink-0 border-t border-line bg-bg lg:min-h-0 lg:flex-[2] lg:shrink lg:overflow-y-auto"
             >
-              <ResultsPanel view={view} onClear={clearResults} />
+              <Suspense fallback={<LoadingBlock label="Loading results" className="h-32" />}>
+                <ResultsPanel view={view} onClear={clearResults} />
+              </Suspense>
             </section>
           )}
         </div>

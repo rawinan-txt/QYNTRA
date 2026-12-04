@@ -1,19 +1,19 @@
-import { useCallback, useState } from 'react'
+import { lazy, Suspense, useCallback, useState } from 'react'
+import { AppFooter } from './components/layout/AppFooter'
 import { Header } from './components/layout/Header'
+import { LoadingBlock } from './components/layout/States'
 import { WorkspaceBar, type Workspace } from './components/layout/Toolbar'
-import { PaperWorkspace } from './features/paper/PaperWorkspace'
-import { ResearchWorkspace } from './features/research/ResearchWorkspace'
 import { TerminalWorkspace } from './features/terminal/TerminalWorkspace'
 
-function SimpleFooter({ children }: { children?: React.ReactNode }) {
+// Research and Paper are loaded on first use to keep the initial bundle small.
+const ResearchWorkspace = lazy(() => import('./features/research/ResearchWorkspace').then((m) => ({ default: m.ResearchWorkspace })))
+const PaperWorkspace = lazy(() => import('./features/paper/PaperWorkspace').then((m) => ({ default: m.PaperWorkspace })))
+
+function WorkspaceFallback({ label }: { label: string }) {
   return (
-    <footer className="shrink-0 border-t border-line bg-surface px-3 py-1.5 text-[11px] leading-5 text-faint sm:px-4">
-      {children}
-      <div>
-        Personal, non-commercial research &amp; portfolio project. Historical data for research &amp; paper trading only.
-        Not investment advice. No real-money trading.
-      </div>
-    </footer>
+    <div className="flex min-h-0 flex-1 p-3">
+      <LoadingBlock label={label} className="flex-1" />
+    </div>
   )
 }
 
@@ -30,23 +30,29 @@ export default function App() {
       {/* No-leak rule (docs/PAPER_TRADING.md §1): the terminal loads full-history /ohlc, so it is unmounted while Paper is open. */}
       {workspace !== 'paper' && <TerminalWorkspace workspace={workspace} onWorkspace={switchWorkspace} />}
       {researchOpened && (
-        <div className={workspace === 'research' ? 'flex h-full flex-col' : 'hidden'}>
-          <Header candles={[]} />
+        <div className={workspace === 'research' ? 'flex h-full min-w-0 flex-col overflow-x-hidden' : 'hidden'}>
+          <Header context="Historical data" />
           <WorkspaceBar workspace={workspace} onWorkspace={switchWorkspace} />
-          <ResearchWorkspace active />
-          <SimpleFooter />
+          <Suspense fallback={<WorkspaceFallback label="Loading research workspace" />}>
+            <ResearchWorkspace active />
+          </Suspense>
+          <AppFooter />
         </div>
       )}
       {workspace === 'paper' && (
-        <div className="flex h-full flex-col">
-          <Header candles={[]} />
+        <div className="flex h-full min-w-0 flex-col overflow-x-hidden">
+          <Header context="Historical replay" />
           <WorkspaceBar workspace={workspace} onWorkspace={switchWorkspace}>
             <span className="ml-auto rounded border border-gold/50 px-2 py-0.5 text-[10px] uppercase tracking-wider text-gold">
               Simulated · historical replay
             </span>
           </WorkspaceBar>
-          <PaperWorkspace />
-          <SimpleFooter>Simulated · historical replay. No live prices, no broker, no real orders.</SimpleFooter>
+          <Suspense fallback={<WorkspaceFallback label="Loading paper trading workspace" />}>
+            <PaperWorkspace />
+          </Suspense>
+          <AppFooter>
+            <div className="text-muted">Simulated · historical replay. No live prices, no broker, no real orders.</div>
+          </AppFooter>
         </div>
       )}
     </div>

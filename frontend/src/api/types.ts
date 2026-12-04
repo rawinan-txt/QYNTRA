@@ -72,6 +72,7 @@ export type ApiErrorCode =
   | 'GRID_TOO_LARGE'
   | 'RESEARCH_BUSY'
   | 'JOB_NOT_FOUND'
+  | 'REPORT_NOT_FOUND'
   | 'BUDGET_EXCEEDED'
   | 'SESSION_NOT_FOUND'
   | 'ORDER_NOT_FOUND'
@@ -431,6 +432,33 @@ export interface Job {
 }
 
 export type JobSummary = Omit<Job, 'request' | 'result'>
+
+/* ---------- Research reports (contract v1.5) ---------- */
+
+export interface ReportHeadline {
+  /** Selected params (optimize) or the single param set when all folds agreed; null otherwise. */
+  params: Record<string, number> | null
+  test_sharpe: number | null
+  test_return_pct: number | null
+  holdout_reuse_count: number | null
+  profitable_folds: number | null
+  total_folds: number | null
+  mean_test_sharpe: number | null
+}
+
+export interface ReportSummary {
+  id: string
+  kind: ResearchKind
+  created_at: string
+  symbol: string
+  timeframe: Timeframe
+  strategy_id: string
+  objective: ObjectiveId | string
+  data_first: string
+  data_last: string
+  headline: ReportHeadline
+  warnings: number
+}
 
 /* ---------- Paper trading, historical replay (contract v1.4) ---------- */
 

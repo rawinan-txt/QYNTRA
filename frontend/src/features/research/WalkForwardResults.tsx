@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, memo } from 'react'
 import type { WalkForwardResult } from '../../api/types'
 import { DASH, formatPlainPct, formatRatio, formatSignedPct, formatUsd, toneOf } from '../../lib/backtestFormat'
 import { formatIsoUtc } from '../../lib/format'
@@ -6,7 +6,7 @@ import { formatParams, formatRange, formatScore } from '../../lib/researchFormat
 import { EquityLines, type LineSpec } from './EquityLines'
 import { Section, Stat, TONE_CLASS, Warning, Badge } from './ui'
 
-export function WalkForwardResults({ result: r }: { result: WalkForwardResult }) {
+function WalkForwardResultsImpl({ result: r }: { result: WalkForwardResult }) {
   const a = r.aggregate
   const m = r.oos.metrics
   const series = useMemo<LineSpec[]>(
@@ -128,3 +128,6 @@ export function WalkForwardResults({ result: r }: { result: WalkForwardResult })
     </div>
   )
 }
+
+/** Memoised: result objects are immutable, so unrelated parent re-renders skip the heavy tables and charts. */
+export const WalkForwardResults = memo(WalkForwardResultsImpl)

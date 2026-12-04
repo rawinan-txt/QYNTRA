@@ -135,7 +135,7 @@ export function ConfigPanel({ strategies, running, error, onRun, onCancel }: Pro
       <div className="sticky bottom-0 -mx-3 flex gap-2 border-t border-line bg-surface px-3 py-2">
         <button
           type="submit"
-          disabled={running || hasErrors}
+          disabled={running}
           className="flex-1 rounded border border-gold/60 bg-gold/10 px-3 py-2 text-xs font-medium text-gold transition-colors hover:bg-gold/20 disabled:cursor-not-allowed disabled:opacity-40"
         >
           {running ? 'Running…' : 'Run backtest'}

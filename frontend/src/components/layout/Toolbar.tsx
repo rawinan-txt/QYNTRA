@@ -28,7 +28,7 @@ export function WorkspaceSwitch({ workspace, onWorkspace }: { workspace: Workspa
 /** Slim bar for workspaces that do not use the chart toolbar. */
 export function WorkspaceBar({ workspace, onWorkspace, children }: { workspace: Workspace; onWorkspace: (w: Workspace) => void; children?: React.ReactNode }) {
   return (
-    <div className="flex h-10 shrink-0 items-center gap-2 border-b border-line bg-bg px-3 sm:px-4">
+    <div className="flex min-h-10 shrink-0 flex-wrap items-center gap-x-2 gap-y-1 border-b border-line bg-bg px-3 py-1 sm:px-4">
       <WorkspaceSwitch workspace={workspace} onWorkspace={onWorkspace} />
       {children}
     </div>
@@ -65,7 +65,7 @@ export function Toolbar({ workspace, onWorkspace, timeframe, onTimeframe, onRese
   }, [terminal, onTimeframe, onReset, onToggleBacktest])
 
   return (
-    <div className="flex h-10 shrink-0 items-center gap-2 border-b border-line bg-bg px-3 sm:px-4">
+    <div className="flex min-h-10 shrink-0 flex-wrap items-center gap-x-2 gap-y-1 border-b border-line bg-bg px-3 py-1 sm:px-4">
       <WorkspaceSwitch workspace={workspace} onWorkspace={onWorkspace} />
       {terminal && (
         <>
@@ -110,7 +110,7 @@ export function Toolbar({ workspace, onWorkspace, timeframe, onTimeframe, onRese
         </button>
         </>
       )}
-      <div className="ml-auto flex items-center gap-2 text-[11px] text-faint">
+      <div className="ml-auto flex items-center gap-2 text-[11px] text-muted" aria-label="Price side and time zone">
         <span className="num rounded border border-line px-1.5 py-0.5 text-muted">BID</span>
         <span className="num rounded border border-line px-1.5 py-0.5 text-muted">UTC</span>
       </div>

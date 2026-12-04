@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, memo } from 'react'
 import type { Candidate } from '../../api/types'
 import {
   aggregateHeatmap,
@@ -20,7 +20,7 @@ interface Props {
 const HATCH =
   'repeating-linear-gradient(45deg, #161b22 0, #161b22 4px, #232a33 4px, #232a33 5px)'
 
-export function Heatmap({ candidates, params, objectiveLabel }: Props) {
+function HeatmapImpl({ candidates, params, objectiveLabel }: Props) {
   const [xSel, setX] = useState(params[0] ?? '')
   const [ySel, setY] = useState<string>(params.find((p) => p !== params[0]) ?? '')
   const [metric, setMetric] = useState<HeatMetric>('validation')
@@ -138,3 +138,6 @@ function Row({
     </>
   )
 }
+
+/** Memoised: result objects are immutable, so unrelated parent re-renders skip the heavy tables and charts. */
+export const Heatmap = memo(HeatmapImpl)

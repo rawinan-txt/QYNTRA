@@ -4,8 +4,10 @@ import { TIMEFRAMES, type PaperSession, type PaperSessionSummary, type Timeframe
 import { formatUsd } from '../../lib/backtestFormat'
 import { formatUtc } from '../../lib/format'
 import { STATUS_LABEL, STATUS_TONE } from '../../lib/paperFormat'
+import { visibleErrors, withTouched } from '../../lib/formTouch'
 import { buildSessionRequest, SESSION_DEFAULTS, validateSession, type SessionForm } from '../../lib/paperSessionForm'
 import { Field, NumberInput, Select } from '../backtest/formControls'
+import { EmptyState, InlineError, LoadingBlock } from '../../components/layout/States'
 import { Badge } from '../research/ui'
 import type { SessionsState } from './usePaper'
 import { ConfirmButton } from './ConfirmButton'
@@ -29,23 +31,15 @@ export function SessionManager({ sessions, onRetry, onOpen, onCreate, onDelete }
       </aside>
       <section aria-label="Saved sessions" className="min-w-0 bg-bg p-3 sm:p-4 lg:flex-1 lg:overflow-y-auto">
         <h2 className="mb-2 text-[10px] font-medium uppercase tracking-widest text-faint">Saved sessions</h2>
-        {sessions.status === 'loading' && <div className="skeleton h-24 rounded" role="status" aria-label="Loading sessions" />}
+        {sessions.status === 'loading' && <LoadingBlock label="Loading sessions" />}
         {sessions.status === 'error' && (
-          <div role="alert" className="rounded border border-down/50 bg-down/10 p-3 text-xs text-muted">
-            {sessions.error.isNetwork ? 'API unreachable. Start the backend to use paper trading.' : sessions.error.message}{' '}
-            <span className="num text-down">{sessions.error.code}</span>
-            <div>
-              <button type="button" onClick={onRetry} className="mt-2 rounded border border-gold/60 px-3 py-1.5 text-gold hover:bg-gold/10">
-                Retry
-              </button>
-            </div>
-          </div>
+          <InlineError error={sessions.error} networkHint="API unreachable. Start the backend to use paper trading." onRetry={onRetry} />
         )}
         {sessions.status === 'ready' && sessions.sessions.length === 0 && (
-          <div className="rounded border border-line bg-surface p-4 text-xs text-muted">
-            No sessions yet. Create one on the left: pick a start date in the stored history and replay it candle by
-            candle. You only ever see candles up to the replay position.
-          </div>
+          <EmptyState title="No sessions yet">
+            Create one on the left: pick a start date in the stored history and replay it candle by candle. You only
+            ever see candles up to the replay position.
+          </EmptyState>
         )}
         {sessions.status === 'ready' && sessions.sessions.length > 0 && (
           <ul className="flex flex-col gap-2">
@@ -88,9 +82,16 @@ function CreateForm({ onCreate, onOpen }: { onCreate: Props['onCreate']; onOpen:
   const [form, setForm] = useState<SessionForm>(SESSION_DEFAULTS)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<ApiError | null>(null)
-  const errors = useMemo(() => validateSession(form), [form])
-  const bad = Object.keys(errors).length > 0
-  const set = <K extends keyof SessionForm>(k: K, v: SessionForm[K]) => setForm((f) => ({ ...f, [k]: v }))
+  const [touched, setTouched] = useState<ReadonlySet<string>>(new Set())
+  const [submitted, setSubmitted] = useState(false)
+  const all = useMemo(() => validateSession(form), [form])
+  const errors = useMemo(() => visibleErrors(all, touched, submitted), [all, touched, submitted])
+  const bad = Object.keys(all).length > 0
+  const touch = (k: string) => setTouched((t) => withTouched(t, k))
+  const set = <K extends keyof SessionForm>(k: K, v: SessionForm[K]) => {
+    touch(k)
+    setForm((f) => ({ ...f, [k]: v }))
+  }
   const num = (k: 'balance' | 'leverage' | 'spread' | 'slippage' | 'commission' | 'stopOut', label: string, min: number, max: number, step: number) => (
     <Field label={label} error={errors[k]}>
       <NumberInput name={k} value={form[k]} onChange={(v) => set(k, v)} min={min} max={max} step={step} invalid={!!errors[k]} />
@@ -98,6 +99,7 @@ function CreateForm({ onCreate, onOpen }: { onCreate: Props['onCreate']; onOpen:
   )
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
+    setSubmitted(true)
     if (bad || busy) return
     setBusy(true)
     setError(null)
@@ -125,7 +127,9 @@ function CreateForm({ onCreate, onOpen }: { onCreate: Props['onCreate']; onOpen:
             type="date"
             value={form.start}
             onChange={(e) => set('start', e.target.value)}
+            onBlur={() => touch('start')}
             aria-invalid={!!errors.start}
+            aria-required
             className="num w-full rounded border border-line bg-bg px-2 py-1.5 text-text"
           />
         </Field>
@@ -149,11 +153,14 @@ function CreateForm({ onCreate, onOpen }: { onCreate: Props['onCreate']; onOpen:
       )}
       <button
         type="submit"
-        disabled={bad || busy}
+        disabled={busy}
         className="rounded border border-gold/60 bg-gold/10 px-3 py-2 text-xs font-medium text-gold transition-colors hover:bg-gold/20 disabled:cursor-not-allowed disabled:opacity-40"
       >
         {busy ? 'Creating…' : 'Create session'}
       </button>
+      {submitted && bad && (
+        <p role="status" className="text-[11px] text-down">Fix the highlighted fields to create the session.</p>
+      )}
       <p className="text-[10px] text-faint">Simulated · historical replay. No live prices, no real orders.</p>
     </form>
   )

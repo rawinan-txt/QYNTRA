@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { api, ApiError } from './client'
+import { api, ApiError, reportHtmlUrl, reportMarkdownUrl } from './client'
 
 // Test fixtures only; responses are hand-written, not market data.
 function mockFetch(impl: (url: string, init?: RequestInit) => Promise<Response>) {
@@ -40,6 +40,36 @@ describe('research endpoints', () => {
     const [url, init] = fn.mock.calls[0]!
     expect(url).toBe('/api/v1/research/jobs/rj_1')
     expect(init?.method).toBe('DELETE')
+  })
+  it('lists reports and unwraps { reports }', async () => {
+    const fn = mockFetch(async () => json({ reports: [{ id: 'rj_184ee571', kind: 'optimize' }] }))
+    expect(await api.researchReports()).toEqual([{ id: 'rj_184ee571', kind: 'optimize' }])
+    expect(fn.mock.calls[0]![0]).toBe('/api/v1/research/reports')
+  })
+  it('returns an empty list when there are no reports', async () => {
+    mockFetch(async () => json({ reports: [] }))
+    expect(await api.researchReports()).toEqual([])
+  })
+  it('gets a report as a completed job with an encoded id', async () => {
+    const fn = mockFetch(async () => json({ job: { ...job, status: 'completed' } }))
+    expect(await api.researchReport('rj_1/x')).toMatchObject({ status: 'completed' })
+    expect(fn.mock.calls[0]![0]).toBe('/api/v1/research/reports/rj_1%2Fx')
+  })
+  it('builds report URLs', () => {
+    expect(reportHtmlUrl('rj_184ee571')).toBe('/api/v1/research/reports/rj_184ee571/html')
+    expect(reportMarkdownUrl('rj_184ee571')).toBe('/api/v1/research/reports/rj_184ee571/markdown')
+    expect(reportMarkdownUrl('rj_184ee571', true)).toBe('/api/v1/research/reports/rj_184ee571/markdown?download=1')
+    expect(reportHtmlUrl('a b')).toBe('/api/v1/research/reports/a%20b/html')
+  })
+  it('maps REPORT_NOT_FOUND (404, e.g. before the backend supports reports)', async () => {
+    mockFetch(async () => json({ error: { code: 'REPORT_NOT_FOUND', message: 'nope' } }, 404))
+    const err = await api.researchReport('x').catch((e: unknown) => e)
+    expect(err).toMatchObject({ code: 'REPORT_NOT_FOUND', status: 404 })
+  })
+  it('maps an unstructured 404 to UNKNOWN', async () => {
+    mockFetch(async () => new Response('Not Found', { status: 404 }))
+    const err = await api.researchReports().catch((e: unknown) => e)
+    expect(err).toMatchObject({ code: 'UNKNOWN', status: 404 })
   })
   it.each([
     ['RESEARCH_BUSY', 409],

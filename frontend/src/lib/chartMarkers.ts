@@ -5,11 +5,34 @@ import { EXIT_REASON_SHORT } from './backtestFormat'
 export const MARKER_UP = '#26a69a'
 export const MARKER_DOWN = '#ef5350'
 export const MARKER_NEUTRAL = '#8a94a1'
+/** Marker size multipliers: entries are the primary event, exits secondary but still legible. */
+export const ENTRY_MARKER_SIZE = 1.4
+export const EXIT_MARKER_SIZE = 1
+
+/** Winning exits are circles, losing exits are squares, so the outcome does not rely on colour alone. */
+export function exitShape(netPnl: number): 'circle' | 'square' {
+  return netPnl < 0 ? 'square' : 'circle'
+}
+
+/** Above this many visible bars, marker labels overlap into noise, so only the shapes are drawn. */
+export const MARKER_LABEL_MAX_BARS = 250
+
+/**
+ * Declutter markers for the current zoom: when many bars are visible, drop the text labels and shrink the shapes.
+ * Display only: the underlying trades and marker times are unchanged.
+ */
+export function markersForZoom(
+  markers: readonly SeriesMarker<UTCTimestamp>[],
+  visibleBars: number | null,
+): SeriesMarker<UTCTimestamp>[] {
+  if (visibleBars === null || visibleBars <= MARKER_LABEL_MAX_BARS) return [...markers]
+  return markers.map((m) => ({ ...m, text: undefined, size: (m.size ?? 1) * 0.7 }))
+}
 
 /**
  * Map trades to chart markers.
  * Entries: long = up arrow below bar "Buy"; short = down arrow above bar "Sell".
- * Exits: small circle labelled with the exit reason, coloured by net P&L.
+ * Exits: circle (win/flat) or square (loss) labelled with the exit reason, coloured by net P&L.
  * Markers whose time is not a loaded candle open are dropped. Output is sorted by time (required by the chart).
  */
 export function tradesToMarkers(
@@ -27,6 +50,7 @@ export function tradesToMarkers(
         time: t.entry_t as UTCTimestamp,
         position: long ? 'belowBar' : 'aboveBar',
         shape: long ? 'arrowUp' : 'arrowDown',
+        size: ENTRY_MARKER_SIZE,
         color: long ? MARKER_UP : MARKER_DOWN,
         text: long ? 'Buy' : 'Sell',
       })
@@ -36,8 +60,8 @@ export function tradesToMarkers(
         id: `exit-${t.id}`,
         time: t.exit_t as UTCTimestamp,
         position: long ? 'aboveBar' : 'belowBar',
-        shape: 'circle',
-        size: 0.6,
+        shape: exitShape(t.net_pnl),
+        size: EXIT_MARKER_SIZE,
         color: t.net_pnl > 0 ? MARKER_UP : t.net_pnl < 0 ? MARKER_DOWN : MARKER_NEUTRAL,
         text: EXIT_REASON_SHORT[t.exit_reason] ?? 'Exit',
       })

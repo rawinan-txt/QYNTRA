@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   CandlestickSeries,
   ColorType,
@@ -14,6 +14,7 @@ import {
 } from 'lightweight-charts'
 import type { Candle, PaperPosition, PaperTrade } from '../../api/types'
 import { toChartData } from '../../lib/chartData'
+import { MARKER_LABEL_MAX_BARS, markersForZoom } from '../../lib/chartMarkers'
 import { paperMarkers, positionPriceLines } from '../../lib/paperChart'
 
 const UP = '#26a69a'
@@ -35,6 +36,7 @@ export function PaperChart({ candles, trades, positions, sessionKey }: Props) {
   const seriesRef = useRef<ISeriesApi<'Candlestick'> | null>(null)
   const markersRef = useRef<ISeriesMarkersPluginApi<Time> | null>(null)
   const linesRef = useRef<IPriceLine[]>([])
+  const [visibleBars, setVisibleBars] = useState<number | null>(null)
   const shownRef = useRef<{ key: string; firstT: number; lastT: number; len: number } | null>(null)
 
   useEffect(() => {
@@ -67,6 +69,9 @@ export function PaperChart({ candles, trades, positions, sessionKey }: Props) {
       wickDownColor: DOWN,
       priceFormat: { type: 'price', precision: 2, minMove: 0.01 },
     })
+    chart.timeScale().subscribeVisibleLogicalRangeChange((r) =>
+      setVisibleBars(r ? (r.to - r.from > MARKER_LABEL_MAX_BARS ? MARKER_LABEL_MAX_BARS + 1 : MARKER_LABEL_MAX_BARS) : null),
+    )
     markersRef.current = createSeriesMarkers(series, [])
     chartRef.current = chart
     seriesRef.current = series
@@ -102,8 +107,8 @@ export function PaperChart({ candles, trades, positions, sessionKey }: Props) {
 
   const markers = useMemo(() => paperMarkers(trades, positions, candles), [trades, positions, candles])
   useEffect(() => {
-    markersRef.current?.setMarkers([...markers])
-  }, [markers, candles])
+    markersRef.current?.setMarkers(markersForZoom(markers, visibleBars))
+  }, [markers, candles, visibleBars])
 
   const lines = useMemo(() => positionPriceLines(positions), [positions])
   useEffect(() => {

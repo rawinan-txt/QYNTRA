@@ -37,6 +37,11 @@ Rules: `docs/PAPER_TRADING.md`; API: `/api/v1/paper/*` (contract v1.4).
 - The cursor is enforced server-side: no paper response contains candles or times after it. Tested by scanning every endpoint.
 - Sessions survive a server restart. Delete `data/paper/paper.db` to wipe all paper records.
 
+## Research reports
+Rules: `docs/REPORTS.md`; API: `/api/v1/research/reports*` (contract v1.5).
+- `research/reports.py` turns a saved result (`data/research/rj_*.json`) into an HTML or Markdown report. It never re-runs anything.
+- CLI: `uv run python -m goldquant.research.reports --list`, or `... rj_XXXXXXXX [--format md] [--out PATH]`.
+
 ## Tests
 ```
 uv run pytest

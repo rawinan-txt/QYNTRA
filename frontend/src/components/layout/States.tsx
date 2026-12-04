@@ -55,3 +55,57 @@ export function ErrorPanel({ error, onRetry }: { error: ApiError; onRetry: () =>
     </div>
   )
 }
+
+/** Pulsing placeholder for a panel that is loading. */
+export function LoadingBlock({ label, className = 'h-24' }: { label: string; className?: string }) {
+  return (
+    <div className={`skeleton rounded ${className}`} role="status" aria-label={label}>
+      <span className="sr-only">{label}</span>
+    </div>
+  )
+}
+
+/** Neutral "nothing here yet" message. */
+export function EmptyState({ title, children }: { title?: string; children: React.ReactNode }) {
+  return (
+    <div role="status" className="rounded border border-line bg-surface p-4 text-xs text-muted">
+      {title && <div className="mb-1 text-sm font-medium text-text">{title}</div>}
+      {children}
+    </div>
+  )
+}
+
+/** Compact inline error with the API error code and an optional Retry button. */
+export function InlineError({
+  error,
+  title,
+  networkHint,
+  onRetry,
+  children,
+}: {
+  error: ApiError
+  title?: string
+  networkHint?: string
+  onRetry?: () => void
+  children?: React.ReactNode
+}) {
+  return (
+    <div role="alert" className="rounded border border-down/50 bg-down/10 p-3 text-xs text-muted">
+      {title && <div className="mb-1 text-sm font-medium text-text">{title}</div>}
+      {error.isNetwork ? (networkHint ?? 'API unreachable. Start the backend and retry.') : error.message}{' '}
+      <span className="num text-down">{error.code}</span>
+      {children}
+      {onRetry && (
+        <div>
+          <button
+            type="button"
+            onClick={onRetry}
+            className="mt-2 rounded border border-gold/60 px-3 py-1.5 text-gold transition-colors hover:bg-gold/10"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}

@@ -1,6 +1,6 @@
 import type { SeriesMarker, UTCTimestamp } from 'lightweight-charts'
 import type { Candle, PaperPosition, PaperTrade } from '../api/types'
-import { MARKER_DOWN, MARKER_NEUTRAL, MARKER_UP } from './chartMarkers'
+import { ENTRY_MARKER_SIZE, EXIT_MARKER_SIZE, exitShape, MARKER_DOWN, MARKER_NEUTRAL, MARKER_UP } from './chartMarkers'
 
 const EXIT_TEXT: Record<PaperTrade['exit_reason'], string> = {
   manual: 'Exit',
@@ -28,6 +28,7 @@ export function paperMarkers(
       time: t as UTCTimestamp,
       position: long ? 'belowBar' : 'aboveBar',
       shape: long ? 'arrowUp' : 'arrowDown',
+      size: ENTRY_MARKER_SIZE,
       color: long ? MARKER_UP : MARKER_DOWN,
       text: long ? 'Buy' : 'Sell',
     })
@@ -40,8 +41,8 @@ export function paperMarkers(
         id: `tx-${tr.id}`,
         time: tr.exit_t as UTCTimestamp,
         position: long ? 'aboveBar' : 'belowBar',
-        shape: 'circle',
-        size: 0.6,
+        shape: exitShape(tr.net_pnl),
+        size: EXIT_MARKER_SIZE,
         color: tr.net_pnl > 0 ? MARKER_UP : tr.net_pnl < 0 ? MARKER_DOWN : MARKER_NEUTRAL,
         text: EXIT_TEXT[tr.exit_reason] ?? 'Exit',
       })

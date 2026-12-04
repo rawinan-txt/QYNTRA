@@ -14,7 +14,7 @@
 1. The holdout has been looked at. Every further experiment on the 2025-12-31 → 2026-09-30 test window weakens it (`holdout_reuse_count` only counts within one server process). Fresh data (the Oct–Dec 2026 gap) would be the only genuinely new holdout.
 2. Grid search only. No deflated Sharpe / PBO statistic. Walk-forward picks the train-best without an inner validation split. `min_trades` is not scaled to the window length.
 3. One instrument and one strongly trending history: the regime dominates. Results restart with fresh capital per segment.
-4. Jobs are in memory (lost on restart). Completed results are saved in `backend/data/research/` (local, gitignored, never publish). Results are not restored in the UI after a reload.
+4. Jobs are in memory (lost on restart). Completed results are saved in `backend/data/research/` (local, gitignored, never publish). Since Phase 5, saved results can be re-opened from **Saved reports** and exported as HTML or Markdown reports.
 5. Cancel and budget checks run between evaluations (≤ ~50 ms granularity on H1).
 
 ## Paper trading follow-ups (Phase 4 known limitations)
@@ -23,10 +23,14 @@
 3. Fills always succeed at the modelled price. Constant spread on BID-only history.
 4. The replay only shows candles. Indicators would have to be computed client-side from revealed candles (not added yet).
 5. Single-user local app: no authentication. `paper.db` is personal and local (gitignored).
-6. The frontend bundle is now > 500 kB minified (Vite advisory). Code-split the workspaces with dynamic `import()` if load time matters.
 
 ## Upcoming milestones (toward 2026-12-08)
-1. Phase 5 (not started): to be defined.
+1. Phase 5 done (2026-12-04): polish, research reports, portfolio docs. Remaining before 2026-12-08: optional data-gap retry, choose a licence, add the repo URL to the README.
+
+## Phase 5 follow-ups
+1. Reports are generated from saved results only. Experiments run before Phase 5 already have files; failed or cancelled jobs produce none.
+2. Charts in the HTML report are static SVG (downsampled to ≤ 600 points for display). The Markdown report has no charts.
+3. The main bundle is 428 kB (136 kB gzip), mostly lightweight-charts; Research and Paper load lazily.
 
 ## Public portfolio note
 Never host the dataset publicly. A public demo should use screenshots or video, or require viewers to run ingestion locally.

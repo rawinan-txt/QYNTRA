@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, memo } from 'react'
 import type { Candidate, OptimizeResult } from '../../api/types'
 import { DASH, formatSignedPct, toneOf } from '../../lib/backtestFormat'
 import { formatIsoUtc } from '../../lib/format'
@@ -16,13 +16,14 @@ import {
   type CandidateSortDir,
   type CandidateSortKey,
 } from '../../lib/researchHeatmap'
+import { Term } from '../../components/ui/Term'
 import { EquityLines, type LineSpec } from './EquityLines'
 import { Heatmap } from './Heatmap'
 import { Badge, Section, TONE_CLASS, Warning } from './ui'
 
 const SEG_COLORS = { train: '#d4af37', validation: '#5b9bd5', test: '#b48ead' }
 
-export function OptimizeResults({ result: r, objectiveLabel }: { result: OptimizeResult; objectiveLabel: string }) {
+function OptimizeResultsImpl({ result: r, objectiveLabel }: { result: OptimizeResult; objectiveLabel: string }) {
   return (
     <div className="flex flex-col gap-5">
       <Summary r={r} />
@@ -136,7 +137,7 @@ function Selection({ r }: { r: OptimizeResult }) {
             <tbody>
               {comparisonRows(r.comparison.train, r.comparison.validation, r.comparison.test, [r.split.train, r.split.validation, r.comparison.test ? r.split.test : null]).map((row) => (
                 <tr key={row.key} className="border-t border-line/60">
-                  <td className="px-3 py-1.5 text-muted">{row.label}</td>
+                  <td className="px-3 py-1.5 text-muted"><Term label={row.label} /></td>
                   {row.cells.map((c, i) => (
                     <td key={i} className="num whitespace-nowrap px-3 py-1.5 text-right">{c}</td>
                   ))}
@@ -158,7 +159,7 @@ function Selection({ r }: { r: OptimizeResult }) {
                 {delta('Annual return: test − train (pp)', deg.annual_return_test_minus_train, 'pp')}
                 {delta('Max drawdown: test − train (pp)', deg.max_dd_test_minus_train, 'pp')}
                 <tr className="border-t border-line/60">
-                  <td className="px-3 py-1.5 text-muted">Sharpe retention (test / train)</td>
+                  <td className="px-3 py-1.5 text-muted"><Term label="Sharpe retention (test / train)" /></td>
                   <td className="num px-3 py-1.5 text-right">{deg.sharpe_retention_test === null ? DASH : deg.sharpe_retention_test.toFixed(2)}</td>
                 </tr>
               </tbody>
@@ -170,7 +171,7 @@ function Selection({ r }: { r: OptimizeResult }) {
             {stabilityRows(r).map((row) => (
               <li key={row.key} className="rounded border border-line bg-surface px-3 py-1.5">
                 <div className="flex items-baseline justify-between gap-2 text-xs">
-                  <span className="text-muted">{row.label}</span>
+                  <span className="text-muted"><Term label={row.label} /></span>
                   <span className={`num ${TONE_CLASS[row.tone]}`}>{row.value}</span>
                 </div>
                 <div className="text-[10px] leading-4 text-faint">{row.note}</div>
@@ -281,3 +282,5 @@ function Leaderboard({ candidates }: { candidates: readonly Candidate[] }) {
   )
 }
 
+/** Memoised: result objects are immutable, so unrelated parent re-renders skip the heavy tables and charts. */
+export const OptimizeResults = memo(OptimizeResultsImpl)

@@ -20,6 +20,7 @@ import type {
   PaperSessionSummary,
   PaperTrade,
   ResearchConfigInfo,
+  ReportSummary,
   ResearchRequest,
   StrategyInfo,
   Timeframe,
@@ -107,6 +108,18 @@ export interface OhlcRange {
   end?: string | number | null
 }
 
+const reportPath = (id: string) => `${BASE}/research/reports/${encodeURIComponent(id)}`
+
+/** Same-origin URL of the print-ready HTML report (open in a new tab, then print to PDF). */
+export function reportHtmlUrl(id: string): string {
+  return `${reportPath(id)}/html`
+}
+
+/** Same-origin URL of the Markdown report; `download` asks the server for an attachment. */
+export function reportMarkdownUrl(id: string, download = false): string {
+  return `${reportPath(id)}/markdown${download ? '?download=1' : ''}`
+}
+
 export const api = {
   health: (signal?: AbortSignal) => getJson<HealthResponse>('/health', signal),
   instruments: (signal?: AbortSignal) =>
@@ -130,6 +143,10 @@ export const api = {
     getJson<{ jobs: JobSummary[] }>('/research/jobs', signal).then((r) => r.jobs),
   researchJob: (id: string, signal?: AbortSignal) =>
     getJson<{ job: Job }>(`/research/jobs/${encodeURIComponent(id)}`, signal).then((r) => r.job),
+  researchReports: (signal?: AbortSignal) =>
+    getJson<{ reports: ReportSummary[] }>('/research/reports', signal).then((r) => r.reports),
+  researchReport: (id: string, signal?: AbortSignal) =>
+    getJson<{ job: Job }>(`/research/reports/${encodeURIComponent(id)}`, signal).then((r) => r.job),
   cancelResearch: (id: string, signal?: AbortSignal) =>
     deleteJson<{ job: Job }>(`/research/jobs/${encodeURIComponent(id)}`, signal).then((r) => r.job),
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Candle } from '../api/types'
-import { toChartData } from './chartData'
+import { initialVisibleBars, toChartData } from './chartData'
 
 // Test fixture: hand-written candles, not market data.
 const fixture: Candle[] = [
@@ -17,5 +17,18 @@ describe('toChartData', () => {
   })
   it('handles empty input', () => {
     expect(toChartData([])).toEqual([])
+  })
+})
+
+describe('initialVisibleBars', () => {
+  it('keeps the default on wide screens', () => {
+    expect(initialVisibleBars(160, 1380)).toBe(160)
+  })
+  it('limits bars on phones so candles stay legible', () => {
+    expect(initialVisibleBars(160, 330)).toBe(55)
+  })
+  it('never goes below 30 and falls back when width is unknown', () => {
+    expect(initialVisibleBars(160, 60)).toBe(30)
+    expect(initialVisibleBars(160, 0)).toBe(160)
   })
 })

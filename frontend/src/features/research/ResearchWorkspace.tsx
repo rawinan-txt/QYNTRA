@@ -1,12 +1,16 @@
+import { useCallback, useRef } from 'react'
 import type { ApiError } from '../../api/client'
 import type { Job } from '../../api/types'
 import { DISCLAIMER } from '../../lib/backtestFormat'
 import { RESEARCH_DISCLAIMER, RESEARCH_LIMITATIONS } from '../../lib/researchFormat'
 import { isActive } from '../../lib/researchJob'
+import { EmptyState, InlineError, LoadingBlock } from '../../components/layout/States'
 import { JobProgress } from './JobProgress'
 import { OptimizeResults } from './OptimizeResults'
 import { ResearchConfigPanel } from './ResearchConfigPanel'
 import { Section } from './ui'
+import { SavedReports } from './SavedReports'
+import { useReports } from './useReports'
 import { useResearchJob, useResearchSetup } from './useResearch'
 import { WalkForwardResults } from './WalkForwardResults'
 
@@ -32,18 +36,31 @@ export function ResearchWorkspace({ active }: { active: boolean }) {
   const jobs = useResearchJob()
   const { state } = jobs
   const job = state.job
+  // Refresh the saved-report list whenever a job completes (the backend saves the result on completion).
+  const completedId = job?.status === 'completed' ? job.id : null
+  const reports = useReports(active, completedId)
+  const resultsRef = useRef<HTMLElement>(null)
+  const { open } = jobs
+  // Re-opening a saved result: show it from the top. On mobile the page itself scrolls, so scroll the section into view.
+  const viewSaved = useCallback(
+    (saved: Job) => {
+      open(saved)
+      const el = resultsRef.current
+      if (!el) return
+      el.scrollTo?.({ top: 0 })
+      el.scrollIntoView?.({ block: 'start' })
+    },
+    [open],
+  )
   const running = state.phase === 'submitting' || (job !== null && isActive(job.status) && state.phase === 'polling')
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
       <aside aria-label="Research configuration" className="shrink-0 border-b border-line bg-surface lg:w-96 lg:overflow-y-auto lg:border-b-0 lg:border-r">
-        {setup.state.status === 'loading' && <div className="skeleton m-3 h-40 rounded" role="status" aria-label="Loading research configuration" />}
+        {setup.state.status === 'loading' && <div className="p-3"><LoadingBlock label="Loading research configuration" className="h-40" /></div>}
         {setup.state.status === 'error' && (
-          <div className="p-3 text-xs">
-            <div role="alert" className="rounded border border-down/50 bg-down/10 p-2 text-muted">
-              {setup.state.error.isNetwork ? 'API unreachable. Start the backend to configure research.' : <ErrorCode error={setup.state.error} />}
-            </div>
-            <button type="button" onClick={setup.retry} className="mt-2 rounded border border-gold/60 px-3 py-1.5 text-gold hover:bg-gold/10">Retry</button>
+          <div className="p-3">
+            <InlineError error={setup.state.error} networkHint="API unreachable. Start the backend to configure research." onRetry={setup.retry} />
           </div>
         )}
         {setup.state.status === 'ready' && (
@@ -51,7 +68,7 @@ export function ResearchWorkspace({ active }: { active: boolean }) {
         )}
       </aside>
 
-      <section aria-label="Research results" className="min-w-0 bg-bg lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
+      <section ref={resultsRef} aria-label="Research results" className="min-w-0 bg-bg lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
         <div className="flex flex-col gap-4 p-3 sm:p-4">
           <p role="note" className="rounded border border-gold/30 bg-gold/5 px-3 py-1.5 text-[11px] leading-4 text-gold">
             {RESEARCH_DISCLAIMER}
@@ -73,13 +90,13 @@ export function ResearchWorkspace({ active }: { active: boolean }) {
           )}
 
           {state.phase === 'idle' && !state.error && (
-            <Message tone="muted" title="No experiment yet">
+            <EmptyState title="No experiment yet">
               Choose an experiment, set parameter ranges and run. Optimization reports in-sample, validation and
               out-of-sample results side by side so overfitting is visible.
-            </Message>
+            </EmptyState>
           )}
           {state.phase === 'submitting' && (
-            <div className="skeleton h-24 rounded" role="status" aria-label="Starting job" />
+            <LoadingBlock label="Starting job" />
           )}
           {job && isActive(job.status) && state.phase === 'polling' && (
             <JobProgress job={job} cancelling={state.cancelling} onCancel={jobs.cancel} />
@@ -115,6 +132,8 @@ export function ResearchWorkspace({ active }: { active: boolean }) {
               </div>
             </>
           )}
+
+          <SavedReports reports={reports.state} onRetry={reports.retry} onView={viewSaved} activeId={completedId} viewDisabled={running} />
         </div>
       </section>
     </div>

@@ -27,10 +27,11 @@ A zero-budget XAU/USD quantitative research and **historical paper trading** pla
  │ market/      resample (H1 → H4, D1), query service               │
  │ api/         FastAPI routers (/api/v1/...)                       │
  │ backtest/   indicators, strategies, bar-by-bar engine, metrics   │
- │ research/   grid search, splits, walk-forward, job worker        │
+ │ research/   grid search, splits, walk-forward, job worker,       │
+ │             reports (HTML/Markdown from saved results)          │
  │ paper/      replay cursor, virtual broker, SQLite (data/paper)    │
  └──────────────────────────────┬───────────────────────────────────┘
-                                │ JSON over HTTP (contract v1)
+                                │ JSON over HTTP (contract v1.5)
                                 ▼
  ┌──────────────── frontend/ (React + TS + Vite + Tailwind) ────────┐
  │ api/        typed client mirroring the contract                  │

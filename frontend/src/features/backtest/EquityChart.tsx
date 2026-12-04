@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, memo } from 'react'
 import {
   AreaSeries,
   ColorType,
@@ -14,7 +14,7 @@ interface Props {
 }
 
 /** Equity curve (top pane) with drawdown % (bottom pane), built on lightweight-charts. */
-export function EquityChart({ points }: Props) {
+function EquityChartImpl({ points }: Props) {
   const hostRef = useRef<HTMLDivElement>(null)
   const chartRef = useRef<IChartApi | null>(null)
   const equityRef = useRef<ISeriesApi<'Area'> | null>(null)
@@ -92,3 +92,5 @@ export function EquityChart({ points }: Props) {
   )
 }
 
+/** Memoised: result objects are immutable, so unrelated parent re-renders skip the heavy tables and charts. */
+export const EquityChart = memo(EquityChartImpl)

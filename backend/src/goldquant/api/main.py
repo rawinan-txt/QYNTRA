@@ -8,7 +8,7 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, Response
 from pydantic import ValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
@@ -23,6 +23,7 @@ from ..paper.store import PaperStore
 from ..research.errors import ResearchError
 from ..research.jobs import JobManager
 from ..research.plan import prepare as prepare_research
+from ..research.reports import ReportStore, as_job, render_html, render_markdown
 from ..research.schemas import config_payload
 from ..timeutil import parse_time_value
 from ..config import data_dir
@@ -33,7 +34,7 @@ STATUS = {"INVALID_SYMBOL": 404, "INVALID_TIMEFRAME": 400, "INVALID_RANGE": 400,
           "INVALID_STRATEGY": 400, "INVALID_PARAMS": 400, "INSUFFICIENT_DATA": 400,
           "GRID_TOO_LARGE": 400,
           "SESSION_NOT_FOUND": 404, "ORDER_NOT_FOUND": 404, "POSITION_NOT_FOUND": 404, "TRADE_NOT_FOUND": 404,
-          "SESSION_NOT_ACTIVE": 409, "END_OF_DATA": 409, "LIMIT_REACHED": 409, "INVALID_ORDER": 400, "RESEARCH_BUSY": 409, "JOB_NOT_FOUND": 404, "INTERNAL": 500}
+          "SESSION_NOT_ACTIVE": 409, "END_OF_DATA": 409, "LIMIT_REACHED": 409, "INVALID_ORDER": 400, "RESEARCH_BUSY": 409, "JOB_NOT_FOUND": 404, "REPORT_NOT_FOUND": 404, "INTERNAL": 500}
 
 
 class ApiError(Exception):
@@ -250,6 +251,31 @@ def create_app(service: MarketDataService | None = None, jobs: JobManager | None
     @app.delete(f"{PREFIX}/research/jobs/{{job_id}}")
     def research_cancel(job_id: str):
         return {"job": jobs.cancel(job_id).to_dict()}
+
+    # ------------------------------------------------------------ research reports (v1.5)
+    reports = ReportStore(jobs.results_dir)
+    REPORT_CSP = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'"
+
+    def _disposition(download: int, rid: str, ext: str) -> dict:
+        return {"Content-Disposition": f'attachment; filename="goldquant-report-{rid}.{ext}"'} if download else {}
+
+    @app.get(f"{PREFIX}/research/reports")
+    def reports_list():
+        return {"reports": reports.list()}
+
+    @app.get(f"{PREFIX}/research/reports/{{rid}}")
+    def reports_get(rid: str):
+        return {"job": as_job(reports.load(rid))}
+
+    @app.get(f"{PREFIX}/research/reports/{{rid}}/html")
+    def reports_html(rid: str, download: int = 0):
+        body = render_html(reports.load(rid))
+        return HTMLResponse(body, headers={"Content-Security-Policy": REPORT_CSP, **_disposition(download, rid, "html")})
+
+    @app.get(f"{PREFIX}/research/reports/{{rid}}/markdown")
+    def reports_md(rid: str, download: int = 0):
+        return Response(render_markdown(reports.load(rid)), media_type="text/markdown; charset=utf-8",
+                        headers=_disposition(download, rid, "md"))
 
     # ------------------------------------------------------------ paper trading
     PP = f"{PREFIX}/paper"

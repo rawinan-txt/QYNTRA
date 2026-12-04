@@ -1,4 +1,4 @@
-# GoldQuant Lab — API Contract v1.4
+# GoldQuant Lab — API Contract v1.5
 
 Owner: Lead Architect. Changes require Lead approval and a version note at the bottom.
 
@@ -358,6 +358,34 @@ Window: `{ "start_index": 0, "end_index": 3596, "bars": 3596, "first": "...Z", "
 ```
 - Folds are ordered by index. `selected_params`, `train_metrics` and `test_metrics` are null for a skipped fold (no eligible candidate). The stitched `oos.equity` covers all test windows contiguously.
 
+## Research reports (v1.5)
+
+Rules: `docs/REPORTS.md`. Reports are generated **on demand** from completed research results already saved in `backend/data/research/` (local, gitignored). Nothing is recomputed and no number is invented: every value comes from the saved result file. Report `id` = the research job id (`rj_` + 8 hex). Any other id shape → `REPORT_NOT_FOUND`.
+
+### `GET /api/v1/research/reports` → `{ "reports": [ReportSummary] }` (most recent first)
+```json
+{ "id": "rj_184ee571", "kind": "optimize", "created_at": "2026-12-03T17:00:00Z",
+  "symbol": "XAUUSD", "timeframe": "H4", "strategy_id": "ema_cross", "objective": "sharpe",
+  "data_first": "2023-01-02T20:00:00Z", "data_last": "2026-09-30T20:00:00Z",
+  "headline": { "params": { "fast": 15, "slow": 20 }, "test_sharpe": 1.083, "test_return_pct": 12.3,
+                "holdout_reuse_count": 2, "profitable_folds": null, "total_folds": null, "mean_test_sharpe": null },
+  "warnings": 2 }
+```
+- `optimize`: `headline.params` = selected params; `test_*` from `comparison.test`; fold fields null.
+- `walk_forward`: `headline.params` = null when folds chose different params, else the single param set; `profitable_folds`, `total_folds`, `mean_test_sharpe` from `aggregate`; `test_*` and `holdout_reuse_count` null.
+- Unreadable or malformed files are skipped (never a 500).
+
+### `GET /api/v1/research/reports/{id}` → `{ "job": Job }`
+The saved result as a **completed Job** (same shape as `GET /research/jobs/{id}`; `status = "completed"`, `progress.phase = "done"`, `started_at`/`finished_at`/`estimate` may be null). Lets the UI re-open past results after a restart with the existing result views.
+
+### `GET /api/v1/research/reports/{id}/html` → `text/html`
+A self-contained, print-ready HTML report (inline CSS and inline SVG charts; no scripts, no external fonts, assets or CDNs). Print → "Save as PDF" in the browser gives the PDF. `?download=1` adds `Content-Disposition: attachment; filename="goldquant-report-{id}.html"`.
+
+### `GET /api/v1/research/reports/{id}/markdown` → `text/markdown; charset=utf-8`
+The same report as Markdown (tables, no charts). `?download=1` → attachment `goldquant-report-{id}.md`.
+
+Errors: `REPORT_NOT_FOUND` (404).
+
 ## Paper trading (v1.4)
 
 Rules: **`docs/PAPER_TRADING.md`** (normative). All paper endpoints return **only revealed candles** (`t ≤ cursor_t`) and never data derived from future candles. Storage: local SQLite. No server-side clock: the client drives replay with `advance`.
@@ -409,3 +437,4 @@ Errors: `SESSION_NOT_FOUND` / `ORDER_NOT_FOUND` / `POSITION_NOT_FOUND` / `TRADE_
 - v1.2 (2026-12-03): audit fixes — `sizing.max_leverage`, `metrics.capped_entries`, `metrics.stopped_out`, `exit_reason: stop_out`; Sharpe null once equity ≤ 0. Additive, backward-compatible.
 - v1.3 (2026-12-03): research — `GET /research/config`, `POST/GET /research/jobs`, `GET/DELETE /research/jobs/{id}`; error codes `GRID_TOO_LARGE`, `RESEARCH_BUSY`, `JOB_NOT_FOUND`, job error `BUDGET_EXCEEDED`. Methodology in `docs/RESEARCH.md`. CORS adds DELETE.
 - v1.4 (2026-12-04): historical paper trading — `/api/v1/paper/*` (sessions, replay `advance`, orders, positions, trades/journal, events, equity, finish, reset); server-enforced replay cursor; CORS adds PATCH. Rules in `docs/PAPER_TRADING.md`.
+- v1.5 (2026-12-04): research reports — `GET /research/reports`, `GET /research/reports/{id}`, `/{id}/html`, `/{id}/markdown`; error `REPORT_NOT_FOUND`. Generated from saved results only. Rules in `docs/REPORTS.md`.

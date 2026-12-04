@@ -28,6 +28,9 @@ export function PaperEquity({ points }: { points: readonly PaperEquityPoint[] })
   )
 }
 
+/** Rows rendered before "Show all". */
+const JOURNAL_PAGE = 200
+
 export function Journal({
   trades,
   onSaveNotes,
@@ -36,6 +39,8 @@ export function Journal({
   onSaveNotes: (id: number, notes: string) => Promise<ApiError | null>
 }) {
   const rows = useMemo(() => [...trades].sort((a, b) => b.exit_t - a.exit_t || b.id - a.id), [trades])
+  const [showAll, setShowAll] = useState(false)
+  const shown = showAll ? rows : rows.slice(0, JOURNAL_PAGE)
   return (
     <Section title={`Closed trades / journal (${trades.length})`}>
       {rows.length === 0 ? (
@@ -55,12 +60,17 @@ export function Journal({
               </tr>
             </thead>
             <tbody>
-              {rows.map((t) => (
+              {shown.map((t) => (
                 <TradeRow key={`${t.id}-${t.notes}`} t={t} onSaveNotes={onSaveNotes} />
               ))}
             </tbody>
           </table>
         </div>
+      )}
+      {rows.length > shown.length && (
+        <button type="button" onClick={() => setShowAll(true)} className="self-start rounded border border-line px-2 py-1 text-[11px] text-muted hover:text-text">
+          Showing {shown.length.toLocaleString('en-US')} of {rows.length.toLocaleString('en-US')} trades. Show all
+        </button>
       )}
     </Section>
   )

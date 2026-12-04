@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, memo } from 'react'
 import {
   ColorType,
   createChart,
@@ -16,7 +16,7 @@ export interface LineSpec {
 }
 
 /** Several equity lines on one time axis (segments are chronological, so they do not overlap). */
-export function EquityLines({ series, ariaLabel }: { series: readonly LineSpec[]; ariaLabel: string }) {
+function EquityLinesImpl({ series, ariaLabel }: { series: readonly LineSpec[]; ariaLabel: string }) {
   const hostRef = useRef<HTMLDivElement>(null)
   const chartRef = useRef<IChartApi | null>(null)
   const linesRef = useRef<ISeriesApi<'Line'>[]>([])
@@ -70,3 +70,6 @@ export function EquityLines({ series, ariaLabel }: { series: readonly LineSpec[]
 
   return <div ref={hostRef} className="h-full min-h-48 w-full" role="img" aria-label={ariaLabel} />
 }
+
+/** Memoised: result objects are immutable, so unrelated parent re-renders skip the heavy tables and charts. */
+export const EquityLines = memo(EquityLinesImpl)

@@ -13,7 +13,8 @@ import {
   type UTCTimestamp,
 } from 'lightweight-charts'
 import type { Candle, Timeframe } from '../../api/types'
-import { DEFAULT_VISIBLE_BARS, toChartData } from '../../lib/chartData'
+import { DEFAULT_VISIBLE_BARS, initialVisibleBars, toChartData } from '../../lib/chartData'
+import { MARKER_LABEL_MAX_BARS, markersForZoom } from '../../lib/chartMarkers'
 import { OhlcLegend } from './OhlcLegend'
 
 const UP = '#26a69a'
@@ -36,6 +37,7 @@ export function ChartView({ candles, timeframe, resetToken, markers, fitAll = fa
   const seriesRef = useRef<ISeriesApi<'Candlestick'> | null>(null)
   const markersRef = useRef<ISeriesMarkersPluginApi<Time> | null>(null)
   const [hoverTime, setHoverTime] = useState<number | null>(null)
+  const [visibleBars, setVisibleBars] = useState<number | null>(null)
 
   const byTime = useMemo(() => new Map(candles.map((c, i) => [c.t, i])), [candles])
   const byTimeRef = useRef(byTime)
@@ -85,6 +87,10 @@ export function ChartView({ candles, timeframe, resetToken, markers, fitAll = fa
       const t = p.time as UTCTimestamp | undefined
       setHoverTime(t !== undefined && byTimeRef.current.has(t) ? t : null)
     })
+    // Bucketed so wheel-zooming does not re-render per tick; only crossing the label threshold matters.
+    chart.timeScale().subscribeVisibleLogicalRangeChange((r) =>
+      setVisibleBars(r ? (r.to - r.from > MARKER_LABEL_MAX_BARS ? MARKER_LABEL_MAX_BARS + 1 : MARKER_LABEL_MAX_BARS) : null),
+    )
     markersRef.current = createSeriesMarkers(series, [])
     chartRef.current = chart
     seriesRef.current = series
@@ -103,15 +109,15 @@ export function ChartView({ candles, timeframe, resetToken, markers, fitAll = fa
     if (!chart || !series) return
     series.setData(toChartData(candles))
     const n = candles.length
-    const visible = DEFAULT_VISIBLE_BARS[timeframe]
+    const visible = initialVisibleBars(DEFAULT_VISIBLE_BARS[timeframe], hostRef.current?.clientWidth ?? 0)
     chart.timeScale().setVisibleLogicalRange({ from: fitAll ? 0 : Math.max(0, n - visible), to: n + 5 })
     chart.priceScale('right').applyOptions({ autoScale: true })
     setHoverTime(null)
   }, [candles, timeframe, resetToken, fitAll])
 
   useEffect(() => {
-    markersRef.current?.setMarkers(markers ? [...markers] : [])
-  }, [markers, candles])
+    markersRef.current?.setMarkers(markers ? markersForZoom(markers, visibleBars) : [])
+  }, [markers, candles, visibleBars])
 
   const shown = hoverTime !== null ? byTime.get(hoverTime) : undefined
   const candle = candles[shown ?? candles.length - 1]

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import { api, ApiError, isAbortError } from '../../api/client'
-import type { ResearchConfigInfo, ResearchRequest, StrategyInfo } from '../../api/types'
+import type { Job, ResearchConfigInfo, ResearchRequest, StrategyInfo } from '../../api/types'
 import {
   initialJobState,
   isActive,
@@ -120,5 +120,7 @@ export function useResearchJob() {
   }, [])
 
   const reset = useCallback(() => dispatch({ type: 'reset' }), [])
-  return { state, start, cancel, attachRunning, reset }
+  /** Show an already-finished job (e.g. a saved report) in the result views. */
+  const open = useCallback((job: Job) => dispatch({ type: 'attach', job }), [])
+  return { state, start, cancel, attachRunning, reset, open }
 }

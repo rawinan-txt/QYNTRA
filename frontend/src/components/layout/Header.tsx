@@ -3,9 +3,13 @@ import { direction, formatPercent, formatPrice, formatSigned, lastChange } from 
 
 const TONE = { up: 'text-up', down: 'text-down', flat: 'text-muted' } as const
 
-export function Header({ candles }: { candles: readonly Candle[] }) {
-  const last = candles[candles.length - 1]
-  const ch = lastChange(candles)
+/**
+ * `candles` is passed only by the Terminal (it owns the last-price readout). Other workspaces pass `context`
+ * instead: a neutral label saying the app shows historical data, never a live price.
+ */
+export function Header({ candles, context }: { candles?: readonly Candle[]; context?: string }) {
+  const last = candles?.[candles.length - 1]
+  const ch = candles ? lastChange(candles) : null
   const tone = ch ? TONE[direction(ch.abs)] : 'text-muted'
   return (
     <header className="flex h-12 shrink-0 items-center gap-3 border-b border-line bg-surface px-3 sm:gap-5 sm:px-4">
@@ -28,8 +32,10 @@ export function Header({ candles }: { candles: readonly Candle[] }) {
               </span>
             )}
           </>
+        ) : candles ? (
+          <span className="num text-muted" aria-label="Price loading">--</span>
         ) : (
-          <span className="num text-muted">--</span>
+          <span className="text-[11px] uppercase tracking-wider text-muted">{context ?? 'Historical data'}</span>
         )}
       </div>
     </header>
