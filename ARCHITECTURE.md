@@ -28,7 +28,7 @@ A zero-budget XAU/USD quantitative research and **historical paper trading** pla
  │ api/         FastAPI routers (/api/v1/...)                       │
  │ backtest/   indicators, strategies, bar-by-bar engine, metrics   │
  │ research/   grid search, splits, walk-forward, job worker        │
- │ [future] paper/     simulated broker, order book, P&L ledger     │
+ │ paper/      replay cursor, virtual broker, SQLite (data/paper)    │
  └──────────────────────────────┬───────────────────────────────────┘
                                 │ JSON over HTTP (contract v1)
                                 ▼
@@ -36,7 +36,7 @@ A zero-budget XAU/USD quantitative research and **historical paper trading** pla
  │ api/        typed client mirroring the contract                  │
  │ features/chart/  Lightweight Charts candlestick, crosshair legend│
  │ components/ terminal shell, toolbar, status bar                  │
- │ features/backtest, features/research ; [future] features/paper    │
+ │ features/backtest, features/research, features/paper            │
  └──────────────────────────────────────────────────────────────────┘
 ```
 
@@ -53,7 +53,7 @@ A zero-budget XAU/USD quantitative research and **historical paper trading** pla
 ## Extensibility for backtesting and paper trading
 - `market.service.MarketDataService` is the only read path for candles. The API, the backtester and the paper broker all use it.
 - Candles are plain columnar data (`ts`, OHLCV), ready for vectorized backtests.
-- Backtesting (v1.2, see `docs/BACKTESTING.md`): `GET /api/v1/strategies`, `POST /api/v1/backtests`. Research (v1.3, see `docs/RESEARCH.md`): `/api/v1/research/config`, `/api/v1/research/jobs[/{id}]` (local single-thread job worker). Planned: `GET /api/v1/backtests/{id}`, `/api/v1/paper/accounts`, `/api/v1/paper/orders`. Paper trading replays historical bars (bar-by-bar clock), so there is no live execution path.
+- Backtesting (v1.2, see `docs/BACKTESTING.md`): `GET /api/v1/strategies`, `POST /api/v1/backtests`. Research (v1.3, see `docs/RESEARCH.md`): `/api/v1/research/config`, `/api/v1/research/jobs[/{id}]` (local single-thread job worker). Paper trading (v1.4, see `docs/PAPER_TRADING.md`): `/api/v1/paper/*`. It replays historical bars with a server-enforced cursor and a client-driven clock, so there is no live execution path. State lives in local SQLite (`backend/data/paper/paper.db`, gitignored). Planned: `GET /api/v1/backtests/{id}`.
 
 ## Repository layout & ownership
 | Path | Owner |

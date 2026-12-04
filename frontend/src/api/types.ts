@@ -73,6 +73,14 @@ export type ApiErrorCode =
   | 'RESEARCH_BUSY'
   | 'JOB_NOT_FOUND'
   | 'BUDGET_EXCEEDED'
+  | 'SESSION_NOT_FOUND'
+  | 'ORDER_NOT_FOUND'
+  | 'POSITION_NOT_FOUND'
+  | 'TRADE_NOT_FOUND'
+  | 'SESSION_NOT_ACTIVE'
+  | 'END_OF_DATA'
+  | 'LIMIT_REACHED'
+  | 'INVALID_ORDER'
   | 'INTERNAL'
   | 'NETWORK'
   | 'UNKNOWN'
@@ -423,3 +431,183 @@ export interface Job {
 }
 
 export type JobSummary = Omit<Job, 'request' | 'result'>
+
+/* ---------- Paper trading, historical replay (contract v1.4) ---------- */
+
+export interface PaperConfig {
+  symbol: string
+  timeframe: Timeframe
+  start: string
+  initial_balance: number
+  leverage: number
+  spread: number
+  slippage: number
+  commission_per_lot: number
+  stop_out_level_pct: number
+}
+
+/** `t` = open time of the last revealed candle. */
+export interface PaperCursor {
+  t: number
+  time: string
+  index_in_session: number
+  candles_replayed: number
+  has_next: boolean
+}
+
+export interface PaperAccount {
+  balance: number
+  equity: number
+  floating_pnl: number
+  realized_pnl: number
+  used_margin: number
+  free_margin: number
+  margin_level_pct: number | null
+  margin_call: boolean
+  adjustments: number
+}
+
+export type PaperOrderStatus = 'pending' | 'filled' | 'rejected' | 'cancelled'
+
+export interface PaperOrder {
+  id: number
+  type: 'market' | 'close'
+  side: 'buy' | 'sell'
+  lots: number
+  stop_loss: number | null
+  take_profit: number | null
+  position_id: number | null
+  status: PaperOrderStatus
+  reason: string | null
+  submitted_t: number
+  filled_t: number | null
+  fill_price: number | null
+}
+
+export interface PaperPosition {
+  id: number
+  side: 'long' | 'short'
+  lots: number
+  qty_oz: number
+  entry_t: number
+  entry_price: number
+  stop_loss: number | null
+  take_profit: number | null
+  margin: number
+  mark_price: number
+  floating_pnl: number
+  pending_close: boolean
+}
+
+export type PaperExitReason = 'manual' | 'stop_loss' | 'take_profit' | 'stop_out' | 'session_end'
+
+export interface PaperTrade {
+  id: number
+  position_id: number
+  symbol: string
+  side: 'long' | 'short'
+  lots: number
+  qty_oz: number
+  entry_t: number
+  entry_price: number
+  exit_t: number
+  exit_price: number
+  stop_loss: number | null
+  take_profit: number | null
+  gross_pnl: number
+  costs: { commission: number; spread: number; slippage: number; total: number }
+  net_pnl: number
+  exit_reason: PaperExitReason
+  notes: string
+}
+
+export type PaperEventType =
+  | 'order_filled'
+  | 'order_rejected'
+  | 'order_cancelled'
+  | 'position_closed'
+  | 'stop_out'
+  | 'adjustment'
+  | 'margin_call'
+  | 'session_finished'
+  | 'session_blown'
+
+export interface PaperEvent {
+  seq: number
+  t: number
+  type: PaperEventType
+  message: string
+  order_id: number | null
+  position_id: number | null
+  trade_id: number | null
+}
+
+export interface PaperSummary {
+  total_trades: number
+  winning_trades: number
+  losing_trades: number
+  win_rate_pct: number | null
+  net_profit_usd: number
+  realized_pnl: number
+  profit_factor: number | null
+  avg_trade_usd: number | null
+  largest_win_usd: number | null
+  largest_loss_usd: number | null
+  total_costs_usd: number
+  max_drawdown_pct: number | null
+  max_drawdown_usd: number | null
+  equity: number
+  candles_replayed: number
+}
+
+export type PaperStatus = 'active' | 'finished' | 'blown'
+
+export interface PaperSession {
+  id: string
+  name: string
+  status: PaperStatus
+  created_at: string
+  updated_at: string
+  config: PaperConfig
+  cursor: PaperCursor
+  account: PaperAccount
+  positions: PaperPosition[]
+  pending_orders: PaperOrder[]
+  summary: PaperSummary
+}
+
+export interface PaperSessionSummary {
+  id: string
+  name: string
+  status: PaperStatus
+  created_at: string
+  updated_at: string
+  config: PaperConfig
+  cursor: PaperCursor
+  equity: number
+}
+
+export interface PaperCreateRequest {
+  name?: string
+  timeframe?: Timeframe
+  start: string
+  initial_balance?: number
+  leverage?: number
+  spread?: number
+  slippage?: number
+  commission_per_lot?: number
+  stop_out_level_pct?: number
+}
+
+export interface PaperOrderRequest {
+  side: 'buy' | 'sell'
+  lots: number
+  stop_loss?: number | null
+  take_profit?: number | null
+}
+
+export interface PaperEquityPoint {
+  t: number
+  balance: number
+  equity: number
+}

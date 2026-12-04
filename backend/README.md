@@ -29,6 +29,14 @@ uv run uvicorn goldquant.api.main:app --port 8000
 ```
 Without ingested data the server starts and data endpoints return `NO_DATA` (404).
 
+## Paper trading (historical replay)
+Rules: `docs/PAPER_TRADING.md`; API: `/api/v1/paper/*` (contract v1.4).
+- `paper/core.py`: pure virtual broker (fills, SL/TP with SL-first, margin, linear stop-out, negative-balance protection). No I/O.
+- `paper/store.py`: stdlib SQLite at `data/paper/paper.db` (gitignored, local only). WAL; one transaction per mutation.
+- `paper/service.py`: sessions, replay cursor stored by timestamp, `advance` (client-driven, no server clock), orders, positions, journal, finish/reset.
+- The cursor is enforced server-side: no paper response contains candles or times after it. Tested by scanning every endpoint.
+- Sessions survive a server restart. Delete `data/paper/paper.db` to wipe all paper records.
+
 ## Tests
 ```
 uv run pytest

@@ -1,7 +1,39 @@
 import { useEffect } from 'react'
 import { TIMEFRAMES, type Timeframe } from '../../api/types'
 
-export type Workspace = 'terminal' | 'research'
+export type Workspace = 'terminal' | 'research' | 'paper'
+
+const WORKSPACES: readonly Workspace[] = ['terminal', 'research', 'paper']
+
+export function WorkspaceSwitch({ workspace, onWorkspace }: { workspace: Workspace; onWorkspace: (w: Workspace) => void }) {
+  return (
+    <div role="group" aria-label="Workspace" className="flex rounded border border-line bg-surface p-0.5">
+      {WORKSPACES.map((w) => (
+        <button
+          key={w}
+          type="button"
+          aria-pressed={workspace === w}
+          onClick={() => onWorkspace(w)}
+          className={`rounded-sm px-2.5 py-1 text-xs capitalize transition-colors ${
+            workspace === w ? 'bg-surface-2 text-gold' : 'text-muted hover:text-text'
+          }`}
+        >
+          {w}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** Slim bar for workspaces that do not use the chart toolbar. */
+export function WorkspaceBar({ workspace, onWorkspace, children }: { workspace: Workspace; onWorkspace: (w: Workspace) => void; children?: React.ReactNode }) {
+  return (
+    <div className="flex h-10 shrink-0 items-center gap-2 border-b border-line bg-bg px-3 sm:px-4">
+      <WorkspaceSwitch workspace={workspace} onWorkspace={onWorkspace} />
+      {children}
+    </div>
+  )
+}
 
 interface Props {
   workspace: Workspace
@@ -34,21 +66,7 @@ export function Toolbar({ workspace, onWorkspace, timeframe, onTimeframe, onRese
 
   return (
     <div className="flex h-10 shrink-0 items-center gap-2 border-b border-line bg-bg px-3 sm:px-4">
-      <div role="group" aria-label="Workspace" className="flex rounded border border-line bg-surface p-0.5">
-        {(['terminal', 'research'] as const).map((w) => (
-          <button
-            key={w}
-            type="button"
-            aria-pressed={workspace === w}
-            onClick={() => onWorkspace(w)}
-            className={`rounded-sm px-2.5 py-1 text-xs capitalize transition-colors ${
-              workspace === w ? 'bg-surface-2 text-gold' : 'text-muted hover:text-text'
-            }`}
-          >
-            {w}
-          </button>
-        ))}
-      </div>
+      <WorkspaceSwitch workspace={workspace} onWorkspace={onWorkspace} />
       {terminal && (
         <>
         <div role="group" aria-label="Timeframe" className="flex rounded border border-line bg-surface p-0.5">

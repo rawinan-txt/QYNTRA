@@ -17,6 +17,9 @@ from ..config import INSTRUMENTS, TIMEFRAMES
 from ..backtest.config import BacktestRequest
 from ..backtest.runner import InsufficientData, run as run_backtest
 from ..backtest.strategies import STRATEGIES, InvalidParams, InvalidStrategy, get_strategy
+from ..paper.errors import PaperError
+from ..paper.service import PaperService
+from ..paper.store import PaperStore
 from ..research.errors import ResearchError
 from ..research.jobs import JobManager
 from ..research.plan import prepare as prepare_research
@@ -28,7 +31,9 @@ from ..market.service import MarketDataService, NoData, UnknownSymbol, UnknownTi
 PREFIX = "/api/v1"
 STATUS = {"INVALID_SYMBOL": 404, "INVALID_TIMEFRAME": 400, "INVALID_RANGE": 400, "NO_DATA": 404,
           "INVALID_STRATEGY": 400, "INVALID_PARAMS": 400, "INSUFFICIENT_DATA": 400,
-          "GRID_TOO_LARGE": 400, "RESEARCH_BUSY": 409, "JOB_NOT_FOUND": 404, "INTERNAL": 500}
+          "GRID_TOO_LARGE": 400,
+          "SESSION_NOT_FOUND": 404, "ORDER_NOT_FOUND": 404, "POSITION_NOT_FOUND": 404, "TRADE_NOT_FOUND": 404,
+          "SESSION_NOT_ACTIVE": 409, "END_OF_DATA": 409, "LIMIT_REACHED": 409, "INVALID_ORDER": 400, "RESEARCH_BUSY": 409, "JOB_NOT_FOUND": 404, "INTERNAL": 500}
 
 
 class ApiError(Exception):
@@ -51,22 +56,36 @@ def parse_time(name: str, value: str) -> int:
         raise ApiError("INVALID_RANGE", f"Parameter '{name}' is not a valid ISO-8601 time or epoch seconds: {value!r}")
 
 
-def create_app(service: MarketDataService | None = None, jobs: JobManager | None = None) -> FastAPI:
+def create_app(service: MarketDataService | None = None, jobs: JobManager | None = None,
+               paper: PaperService | None = None) -> FastAPI:
     app = FastAPI(title="GoldQuant Lab API", version=__version__)
     svc = service or MarketDataService()
     app.state.service = svc
     jobs = jobs or JobManager((svc.root or data_dir()) / "research")
     app.state.jobs = jobs
+    holder: dict = {"paper": paper}
+
+    def get_paper() -> PaperService:
+        # created lazily so importing the app never touches the filesystem
+        if holder["paper"] is None:
+            holder["paper"] = PaperService(PaperStore((svc.root or data_dir()) / "paper" / "paper.db"), svc)
+        return holder["paper"]
+
+    app.state.paper = get_paper
 
     app.add_middleware(
         CORSMiddleware,
         allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
-        allow_methods=["GET", "POST", "DELETE"],
+        allow_methods=["GET", "POST", "DELETE", "PATCH"],
         allow_headers=["*"],
     )
 
     @app.exception_handler(ApiError)
     async def _api_error(_: Request, e: ApiError):
+        return error_response(e.code, e.message)
+
+    @app.exception_handler(PaperError)
+    async def _paper_error(_: Request, e: PaperError):
         return error_response(e.code, e.message)
 
     @app.exception_handler(ResearchError)
@@ -231,6 +250,104 @@ def create_app(service: MarketDataService | None = None, jobs: JobManager | None
     @app.delete(f"{PREFIX}/research/jobs/{{job_id}}")
     def research_cancel(job_id: str):
         return {"job": jobs.cancel(job_id).to_dict()}
+
+    # ------------------------------------------------------------ paper trading
+    PP = f"{PREFIX}/paper"
+
+    def _id(v: str, code: str, label: str) -> int:
+        try:
+            return int(v)
+        except ValueError:
+            raise PaperError(code, f"{label} '{v}' not found")
+
+    def _limit(v: str, lo: int, hi: int, default: int) -> int:
+        if v is None:
+            return default
+        try:
+            n = int(v)
+        except ValueError:
+            raise PaperError("INVALID_PARAMS", f"Parameter 'limit' must be an integer {lo}..{hi}")
+        if not lo <= n <= hi:
+            raise PaperError("INVALID_PARAMS", f"Parameter 'limit' must be between {lo} and {hi}")
+        return n
+
+    async def _json(request: Request, optional: bool = False):
+        raw = await request.body()
+        if not raw.strip():
+            if optional:
+                return {}
+            raise PaperError("INVALID_PARAMS", "Request body must be a JSON object")
+        try:
+            import json as _j
+            return _j.loads(raw)
+        except Exception:
+            raise PaperError("INVALID_PARAMS", "Request body must be valid JSON")
+
+    @app.get(f"{PP}/sessions")
+    def paper_list():
+        return get_paper().list()
+
+    @app.post(f"{PP}/sessions", status_code=201)
+    async def paper_create(request: Request):
+        return await run_in_threadpool(get_paper().create, await _json(request))
+
+    @app.get(f"{PP}/sessions/{{sid}}")
+    def paper_get(sid: str):
+        return get_paper().get(sid)
+
+    @app.delete(f"{PP}/sessions/{{sid}}")
+    def paper_delete(sid: str):
+        return get_paper().delete(sid)
+
+    @app.get(f"{PP}/sessions/{{sid}}/candles")
+    def paper_candles(sid: str, limit: str | None = None, before_t: str | None = None):
+        return get_paper().candles(sid, _limit(limit, 1, 5000, 1000),
+                                   parse_time("before_t", before_t) if before_t else None)
+
+    @app.post(f"{PP}/sessions/{{sid}}/advance")
+    async def paper_advance(sid: str, request: Request):
+        body = await _json(request, optional=True)
+        return await run_in_threadpool(get_paper().advance, sid, body)
+
+    @app.post(f"{PP}/sessions/{{sid}}/orders", status_code=201)
+    async def paper_order(sid: str, request: Request):
+        return get_paper().submit_order(sid, await _json(request))
+
+    @app.delete(f"{PP}/sessions/{{sid}}/orders/{{oid}}")
+    def paper_cancel(sid: str, oid: str):
+        return get_paper().cancel_order(sid, _id(oid, "ORDER_NOT_FOUND", "Order"))
+
+    @app.post(f"{PP}/sessions/{{sid}}/positions/{{pid}}/close", status_code=201)
+    def paper_close(sid: str, pid: str):
+        return get_paper().close_position(sid, _id(pid, "POSITION_NOT_FOUND", "Position"))
+
+    @app.patch(f"{PP}/sessions/{{sid}}/positions/{{pid}}")
+    async def paper_modify(sid: str, pid: str, request: Request):
+        return get_paper().modify_position(sid, _id(pid, "POSITION_NOT_FOUND", "Position"), await _json(request))
+
+    @app.get(f"{PP}/sessions/{{sid}}/trades")
+    def paper_trades(sid: str):
+        return get_paper().trades(sid)
+
+    @app.patch(f"{PP}/sessions/{{sid}}/trades/{{tid}}")
+    async def paper_trade_notes(sid: str, tid: str, request: Request):
+        return get_paper().patch_trade(sid, _id(tid, "TRADE_NOT_FOUND", "Trade"), await _json(request))
+
+    @app.get(f"{PP}/sessions/{{sid}}/events")
+    def paper_events(sid: str, limit: str | None = None):
+        return get_paper().events(sid, _limit(limit, 1, 500, 100))
+
+    @app.get(f"{PP}/sessions/{{sid}}/equity")
+    def paper_equity(sid: str):
+        return get_paper().equity(sid)
+
+    @app.post(f"{PP}/sessions/{{sid}}/finish")
+    def paper_finish(sid: str):
+        return get_paper().finish(sid)
+
+    @app.post(f"{PP}/sessions/{{sid}}/reset")
+    def paper_reset(sid: str):
+        return get_paper().reset(sid)
 
     return app
 

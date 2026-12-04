@@ -17,8 +17,16 @@
 4. Jobs are in memory (lost on restart). Completed results are saved in `backend/data/research/` (local, gitignored, never publish). Results are not restored in the UI after a reload.
 5. Cancel and budget checks run between evaluations (≤ ~50 ms granularity on H1).
 
+## Paper trading follow-ups (Phase 4 known limitations)
+1. Market orders only (no pending limit/stop entries). No partial closes. Margin is fixed at the entry price. No swap.
+2. Intrabar path unknown: SL-first, and the stop-out is evaluated after SL/TP within a candle.
+3. Fills always succeed at the modelled price. Constant spread on BID-only history.
+4. The replay only shows candles. Indicators would have to be computed client-side from revealed candles (not added yet).
+5. Single-user local app: no authentication. `paper.db` is personal and local (gitignored).
+6. The frontend bundle is now > 500 kB minified (Vite advisory). Code-split the workspaces with dynamic `import()` if load time matters.
+
 ## Upcoming milestones (toward 2026-12-08)
-1. Historical paper trading: replay clock, simulated account, market/limit/stop orders. No live execution.
+1. Phase 5 (not started): to be defined.
 
 ## Public portfolio note
 Never host the dataset publicly. A public demo should use screenshots or video, or require viewers to run ingestion locally.

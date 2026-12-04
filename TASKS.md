@@ -76,3 +76,26 @@ Spec: `docs/RESEARCH.md` (methodology), `docs/API_CONTRACT.md` v1.3 "Research".
 - [x] P3-F3 Leaderboard, parameter heatmap, Train/Val/Test comparison + equity, degradation & stability
 - [x] P3-F4 Walk-forward fold table, stitched OOS equity, aggregates; assumptions/limitations
 - [x] P3-F5 States, responsive, tests
+
+# Tasks — Phase 4: Historical Paper Trading (2026-12-04 → 12-08)
+Spec: `docs/PAPER_TRADING.md`, `docs/API_CONTRACT.md` v1.4 "Paper trading".
+
+## Lead (Opus 5.5)
+- [x] P4-L1 Inspection + regression baseline (146 backend / 119 frontend)
+- [x] P4-L2 Replay/broker spec + contract v1.4
+- [x] P4-L3 Coordinate; quant review; independent fill/P&L/SL/TP/margin/stop-out checks; no-leak verification
+- [x] P4-L4 Integration, e2e on real data, restart persistence, docs, commit
+
+## Backend Paper Trading Engineer (Sonnet 5.5) — `backend/**`
+- [x] P4-B1 SQLite store (schema, WAL, per-session lock, transactions)
+- [x] P4-B2 Pure broker core: per-candle processing, fills, SL/TP, margin, stop-out, negative-balance protection
+- [x] P4-B3 Replay service: cursor by timestamp, advance, finish, reset; no-leak guarantees
+- [x] P4-B4 `/api/v1/paper/*` endpoints + errors
+- [x] P4-B5 Tests (hand-computed), incl. leak tests over every endpoint and restart/resume
+
+## Frontend Paper Trading Engineer (Sonnet 5.5) — `frontend/**`
+- [x] P4-F1 Types/client v1.4; Paper workspace switch (Terminal unmounted while Paper is active)
+- [x] P4-F2 Session picker/creator, replay chart (revealed candles only), Play/Pause/Next/speed
+- [x] P4-F3 Order panel, positions (SL/TP modify, close), pending orders, account dashboard
+- [x] P4-F4 Closed trades + journal notes, events log, session summary, equity curve
+- [x] P4-F5 States, responsive, tests

@@ -2,14 +2,25 @@ import type {
   ApiErrorCode,
   BacktestRequest,
   BacktestResult,
-  Job,
-  JobSummary,
-  ResearchConfigInfo,
-  ResearchRequest,
+  Candle,
   DatasetInfo,
   HealthResponse,
   Instrument,
+  Job,
+  JobSummary,
   OhlcResponse,
+  PaperCreateRequest,
+  PaperCursor,
+  PaperEquityPoint,
+  PaperEvent,
+  PaperOrder,
+  PaperOrderRequest,
+  PaperPosition,
+  PaperSession,
+  PaperSessionSummary,
+  PaperTrade,
+  ResearchConfigInfo,
+  ResearchRequest,
   StrategyInfo,
   Timeframe,
 } from './types'
@@ -69,13 +80,25 @@ function getJson<T>(path: string, signal?: AbortSignal): Promise<T> {
   return requestJson<T>(path, { signal, headers: { Accept: 'application/json' } })
 }
 
-function postJson<T>(path: string, body: unknown, signal?: AbortSignal): Promise<T> {
+function sendJson<T>(method: string, path: string, body: unknown, signal?: AbortSignal): Promise<T> {
   return requestJson<T>(path, {
-    method: 'POST',
+    method,
     signal,
     headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   })
+}
+
+function postJson<T>(path: string, body: unknown, signal?: AbortSignal): Promise<T> {
+  return sendJson<T>('POST', path, body, signal)
+}
+
+function patchJson<T>(path: string, body: unknown, signal?: AbortSignal): Promise<T> {
+  return sendJson<T>('PATCH', path, body, signal)
+}
+
+function deleteJson<T>(path: string, signal?: AbortSignal): Promise<T> {
+  return requestJson<T>(path, { method: 'DELETE', signal, headers: { Accept: 'application/json' } })
 }
 
 export interface OhlcRange {
@@ -108,9 +131,66 @@ export const api = {
   researchJob: (id: string, signal?: AbortSignal) =>
     getJson<{ job: Job }>(`/research/jobs/${encodeURIComponent(id)}`, signal).then((r) => r.job),
   cancelResearch: (id: string, signal?: AbortSignal) =>
-    requestJson<{ job: Job }>(`/research/jobs/${encodeURIComponent(id)}`, {
-      method: 'DELETE',
+    deleteJson<{ job: Job }>(`/research/jobs/${encodeURIComponent(id)}`, signal).then((r) => r.job),
+}
+
+const SESSIONS = '/paper/sessions'
+const sessionPath = (id: string) => `${SESSIONS}/${encodeURIComponent(id)}`
+
+/**
+ * Paper trading endpoints (contract v1.4). These return only revealed candles; the Paper workspace
+ * must never call `api.ohlc` (docs/PAPER_TRADING.md section 1).
+ */
+export const paperApi = {
+  sessions: (signal?: AbortSignal) =>
+    getJson<{ sessions: PaperSessionSummary[] }>(SESSIONS, signal).then((r) => r.sessions),
+  createSession: (req: PaperCreateRequest, signal?: AbortSignal) =>
+    postJson<{ session: PaperSession }>(SESSIONS, req, signal).then((r) => r.session),
+  session: (id: string, signal?: AbortSignal) =>
+    getJson<{ session: PaperSession }>(sessionPath(id), signal).then((r) => r.session),
+  deleteSession: (id: string, signal?: AbortSignal) => deleteJson<{ deleted: boolean }>(sessionPath(id), signal),
+  candles: (id: string, limit = 1000, beforeT?: number, signal?: AbortSignal) => {
+    const q = new URLSearchParams({ limit: String(limit) })
+    if (beforeT !== undefined) q.set('before_t', String(beforeT))
+    return getJson<{ candles: Candle[]; cursor: PaperCursor }>(`${sessionPath(id)}/candles?${q.toString()}`, signal)
+  },
+  advance: (id: string, steps = 1, signal?: AbortSignal) =>
+    postJson<{ candles: Candle[]; events: PaperEvent[]; session: PaperSession }>(
+      `${sessionPath(id)}/advance`,
+      { steps },
       signal,
-      headers: { Accept: 'application/json' },
-    }).then((r) => r.job),
+    ),
+  placeOrder: (id: string, req: PaperOrderRequest, signal?: AbortSignal) =>
+    postJson<{ order: PaperOrder; session: PaperSession }>(`${sessionPath(id)}/orders`, req, signal),
+  cancelOrder: (id: string, orderId: number, signal?: AbortSignal) =>
+    deleteJson<{ order: PaperOrder; session: PaperSession }>(`${sessionPath(id)}/orders/${orderId}`, signal),
+  closePosition: (id: string, positionId: number, signal?: AbortSignal) =>
+    postJson<{ order: PaperOrder; session: PaperSession }>(
+      `${sessionPath(id)}/positions/${positionId}/close`,
+      {},
+      signal,
+    ),
+  modifyPosition: (
+    id: string,
+    positionId: number,
+    body: { stop_loss?: number | null; take_profit?: number | null },
+    signal?: AbortSignal,
+  ) =>
+    patchJson<{ position: PaperPosition; session: PaperSession }>(
+      `${sessionPath(id)}/positions/${positionId}`,
+      body,
+      signal,
+    ),
+  trades: (id: string, signal?: AbortSignal) =>
+    getJson<{ trades: PaperTrade[] }>(`${sessionPath(id)}/trades`, signal).then((r) => r.trades),
+  updateTradeNotes: (id: string, tradeId: number, notes: string, signal?: AbortSignal) =>
+    patchJson<{ trade: PaperTrade }>(`${sessionPath(id)}/trades/${tradeId}`, { notes }, signal).then((r) => r.trade),
+  events: (id: string, limit = 100, signal?: AbortSignal) =>
+    getJson<{ events: PaperEvent[] }>(`${sessionPath(id)}/events?limit=${limit}`, signal).then((r) => r.events),
+  equity: (id: string, signal?: AbortSignal) =>
+    getJson<{ points: PaperEquityPoint[] }>(`${sessionPath(id)}/equity`, signal).then((r) => r.points),
+  finish: (id: string, signal?: AbortSignal) =>
+    postJson<{ session: PaperSession; events: PaperEvent[] }>(`${sessionPath(id)}/finish`, {}, signal),
+  reset: (id: string, signal?: AbortSignal) =>
+    postJson<{ session: PaperSession }>(`${sessionPath(id)}/reset`, {}, signal).then((r) => r.session),
 }

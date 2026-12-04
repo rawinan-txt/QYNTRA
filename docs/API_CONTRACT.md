@@ -1,4 +1,4 @@
-# GoldQuant Lab — API Contract v1.3
+# GoldQuant Lab — API Contract v1.4
 
 Owner: Lead Architect. Changes require Lead approval and a version note at the bottom.
 
@@ -9,7 +9,7 @@ Owner: Lead Architect. Changes require Lead approval and a version note at the b
   ISO-8601 strings in metadata always end in `Z`.
 - Prices are **BID** prices in USD per troy ounce, as floats rounded to 3 decimals.
 - The frontend dev server proxies `/api` → `http://127.0.0.1:8000`, so the frontend calls relative URLs (`/api/v1/...`).
-- CORS: backend allows `http://localhost:5173` and `http://127.0.0.1:5173`, methods `GET`, `POST` and `DELETE`.
+- CORS: backend allows `http://localhost:5173` and `http://127.0.0.1:5173`, methods `GET`, `POST`, `PATCH` and `DELETE`.
 
 ## Timeframes
 
@@ -27,7 +27,7 @@ Resampling: open = first open, high = max high, low = min low, close = last clos
 { "error": { "code": "INVALID_TIMEFRAME", "message": "Timeframe 'M5' is not supported. Use one of: H1, H4, D1" } }
 ```
 
-Codes: `INVALID_SYMBOL` (404), `INVALID_TIMEFRAME` (400), `INVALID_RANGE` (400), `NO_DATA` (404 — dataset not ingested yet), `INVALID_STRATEGY` (400), `INVALID_PARAMS` (400), `INSUFFICIENT_DATA` (400), `GRID_TOO_LARGE` (400), `RESEARCH_BUSY` (409), `JOB_NOT_FOUND` (404), `INTERNAL` (500). Job-level (inside `job.error`): `BUDGET_EXCEEDED`, `INTERNAL`.
+Codes: `INVALID_SYMBOL` (404), `INVALID_TIMEFRAME` (400), `INVALID_RANGE` (400), `NO_DATA` (404 — dataset not ingested yet), `INVALID_STRATEGY` (400), `INVALID_PARAMS` (400), `INSUFFICIENT_DATA` (400), `GRID_TOO_LARGE` (400), `RESEARCH_BUSY` (409), `JOB_NOT_FOUND` (404), paper codes (see Paper trading), `INTERNAL` (500). Job-level (inside `job.error`): `BUDGET_EXCEEDED`, `INTERNAL`.
 
 ## Endpoints
 
@@ -358,8 +358,54 @@ Window: `{ "start_index": 0, "end_index": 3596, "bars": 3596, "first": "...Z", "
 ```
 - Folds are ordered by index. `selected_params`, `train_metrics` and `test_metrics` are null for a skipped fold (no eligible candidate). The stitched `oos.equity` covers all test windows contiguously.
 
+## Paper trading (v1.4)
+
+Rules: **`docs/PAPER_TRADING.md`** (normative). All paper endpoints return **only revealed candles** (`t ≤ cursor_t`) and never data derived from future candles. Storage: local SQLite. No server-side clock: the client drives replay with `advance`.
+
+### Objects
+**SessionConfig**: `{ "symbol": "XAUUSD", "timeframe": "H1", "start": "2025-03-03T00:00:00Z", "initial_balance": 10000, "leverage": 100, "spread": 0.30, "slippage": 0.10, "commission_per_lot": 3.50, "stop_out_level_pct": 50 }`
+
+**Cursor**: `{ "t": 1740960000, "time": "2025-03-02T23:00:00Z", "index_in_session": 0, "candles_replayed": 0, "has_next": true }`. `t` is the open time of the last revealed candle. `candles_replayed` counts candles revealed since the start. `has_next` says whether another candle exists (no future data is exposed).
+
+**Account**: `{ "balance": 10000.0, "equity": 10000.0, "floating_pnl": 0.0, "realized_pnl": 0.0, "used_margin": 0.0, "free_margin": 10000.0, "margin_level_pct": null, "margin_call": false, "adjustments": 0.0 }`. Money 2 dp; `margin_level_pct` 2 dp or null.
+
+**Order** (pending market order or close request): `{ "id": 7, "type": "market" | "close", "side": "buy" | "sell", "lots": 0.1, "stop_loss": null, "take_profit": null, "position_id": null, "status": "pending" | "filled" | "rejected" | "cancelled", "reason": null, "submitted_t": 1740960000, "filled_t": null, "fill_price": null }`. `submitted_t` = cursor `t` at submission. `reason` is set for rejects (`insufficient_margin`, `sl_tp_invalid_at_fill`, `position_closed`, `session_inactive`).
+
+**Position**: `{ "id": 3, "side": "long" | "short", "lots": 0.1, "qty_oz": 10.0, "entry_t": 1740963600, "entry_price": 2861.45, "stop_loss": 2840.0, "take_profit": null, "margin": 286.15, "mark_price": 2866.1, "floating_pnl": 46.5, "pending_close": false }`
+
+**Trade** (journal): `{ "id": 1, "position_id": 3, "symbol": "XAUUSD", "side": "long", "lots": 0.1, "qty_oz": 10.0, "entry_t": 0, "entry_price": 0, "exit_t": 0, "exit_price": 0, "stop_loss": null, "take_profit": null, "gross_pnl": 0, "costs": { "commission": 0.7, "spread": 3.0, "slippage": 2.0, "total": 5.7 }, "net_pnl": 0, "exit_reason": "manual" | "stop_loss" | "take_profit" | "stop_out" | "session_end", "notes": "" }`
+
+**Event**: `{ "seq": 12, "t": 1740963600, "type": "order_filled" | "order_rejected" | "order_cancelled" | "position_closed" | "stop_out" | "adjustment" | "margin_call" | "session_finished" | "session_blown", "message": "Buy 0.10 filled at 2861.45", "order_id": 7, "position_id": 3, "trade_id": null }`
+
+**Summary**: `{ "total_trades": 4, "winning_trades": 2, "losing_trades": 2, "win_rate_pct": 50.0, "net_profit_usd": 123.4, "realized_pnl": 120.0, "profit_factor": 1.6, "avg_trade_usd": 30.0, "largest_win_usd": 200.0, "largest_loss_usd": -90.0, "total_costs_usd": 22.8, "max_drawdown_pct": -3.2, "max_drawdown_usd": 330.0, "equity": 10123.4, "candles_replayed": 240 }`. Ratios are null when undefined.
+
+**Session** (full state): `{ "id": "ps_3f9a2c1e", "name": "March practice", "status": "active" | "finished" | "blown", "created_at": "...Z", "updated_at": "...Z", "config": SessionConfig, "cursor": Cursor, "account": Account, "positions": [Position], "pending_orders": [Order], "summary": Summary }`. **SessionSummary** (lists) = `{ id, name, status, created_at, updated_at, config, cursor, equity }`.
+
+### Endpoints (prefix `/api/v1/paper`)
+| Method & path | Body / query | Response |
+|---|---|---|
+| `GET /sessions` | | `{ "sessions": [SessionSummary] }` (most recently updated first) |
+| `POST /sessions` → 201 | `{ "name"?, "timeframe"?: "H1", "start": ISO\|epoch, "initial_balance"?, "leverage"?, "spread"?, "slippage"?, "commission_per_lot"?, "stop_out_level_pct"? }` | `{ "session": Session }` |
+| `GET /sessions/{id}` | | `{ "session": Session }` |
+| `DELETE /sessions/{id}` | | `{ "deleted": true }` |
+| `GET /sessions/{id}/candles` | `limit` (1–5000, default 1000), `before_t`? | `{ "candles": [Candle], "cursor": Cursor }`: the most recent `limit` revealed candles (with `t < before_t` if given), ascending |
+| `POST /sessions/{id}/advance` | `{ "steps"?: 1 }` (1–50) | `{ "candles": [Candle], "events": [Event], "session": Session }`: newly revealed candles and the events they caused |
+| `POST /sessions/{id}/orders` → 201 | `{ "side": "buy"\|"sell", "lots": 0.1, "stop_loss"?: number\|null, "take_profit"?: number\|null }` | `{ "order": Order, "session": Session }` |
+| `DELETE /sessions/{id}/orders/{order_id}` | | `{ "order": Order, "session": Session }` (pending only, else `INVALID_ORDER`) |
+| `POST /sessions/{id}/positions/{pid}/close` → 201 | | `{ "order": Order, "session": Session }`: a close request filled at the next open |
+| `PATCH /sessions/{id}/positions/{pid}` | `{ "stop_loss"?: number\|null, "take_profit"?: number\|null }` (only fields present change) | `{ "position": Position, "session": Session }` |
+| `GET /sessions/{id}/trades` | | `{ "trades": [Trade] }` (exit order) |
+| `PATCH /sessions/{id}/trades/{tid}` | `{ "notes": "..." }` (≤ 2000 chars) | `{ "trade": Trade }` |
+| `GET /sessions/{id}/events` | `limit` (1–500, default 100) | `{ "events": [Event] }` (most recent first) |
+| `GET /sessions/{id}/equity` | | `{ "points": [{ "t": 0, "balance": 0, "equity": 0 }] }`: one point per revealed candle since the start, plus the start point |
+| `POST /sessions/{id}/finish` | | `{ "session": Session, "events": [Event] }` |
+| `POST /sessions/{id}/reset` | | `{ "session": Session }` |
+
+Errors: `SESSION_NOT_FOUND` / `ORDER_NOT_FOUND` / `POSITION_NOT_FOUND` / `TRADE_NOT_FOUND` (404). `SESSION_NOT_ACTIVE` (409: finished or blown; orders, advance and modify are refused). `END_OF_DATA` (409: advance with `has_next = false`). `LIMIT_REACHED` (409: > 50 sessions, > 20 positions or > 20 pending orders). `INVALID_ORDER` (400: lots, SL/TP side, non-pending cancel). `INVALID_PARAMS` (400: malformed body or field ranges). Plus `INVALID_TIMEFRAME`, `INVALID_RANGE` (start outside the data), `INSUFFICIENT_DATA` (< 50 history candles or none after start), `NO_DATA`. CORS adds `PATCH`.
+
 ## Versioning
 - v1.0 (2026-12-03): initial contract.
 - v1.1 (2026-12-03): backtesting — `GET /api/v1/strategies`, `POST /api/v1/backtests`; error codes `INVALID_STRATEGY`, `INVALID_PARAMS`, `INSUFFICIENT_DATA`; CORS allows POST. Methodology in `docs/BACKTESTING.md`.
 - v1.2 (2026-12-03): audit fixes — `sizing.max_leverage`, `metrics.capped_entries`, `metrics.stopped_out`, `exit_reason: stop_out`; Sharpe null once equity ≤ 0. Additive, backward-compatible.
 - v1.3 (2026-12-03): research — `GET /research/config`, `POST/GET /research/jobs`, `GET/DELETE /research/jobs/{id}`; error codes `GRID_TOO_LARGE`, `RESEARCH_BUSY`, `JOB_NOT_FOUND`, job error `BUDGET_EXCEEDED`. Methodology in `docs/RESEARCH.md`. CORS adds DELETE.
+- v1.4 (2026-12-04): historical paper trading — `/api/v1/paper/*` (sessions, replay `advance`, orders, positions, trades/journal, events, equity, finish, reset); server-enforced replay cursor; CORS adds PATCH. Rules in `docs/PAPER_TRADING.md`.
