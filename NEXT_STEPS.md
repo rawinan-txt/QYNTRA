@@ -27,6 +27,12 @@
 ## Upcoming milestones (toward 2026-12-08)
 1. Phase 5 done (2026-12-04): polish, research reports, portfolio docs. Remaining before 2026-12-08: optional data-gap retry, choose a licence, add the repo URL to the README.
 
+## UX overhaul follow-ups
+1. No DOM-level component tests: the Vitest environment is `node`, and jsdom would be a new dependency. Dialog, drawer and tab behaviour is covered by pure helpers plus browser checks.
+2. The Overview's "recent jobs" list only knows jobs from the current server process (jobs live in memory). Saved results come from disk.
+3. The replay chart still shows no indicators. The Terminal marker filter is display-only.
+4. Desktop sidebar from 1024 px; tablets use the drawer. No page-level horizontal overflow at 375–1920 px (verified); dense tables on phones are not yet tuned column by column.
+
 ## Phase 5 follow-ups
 1. Reports are generated from saved results only. Experiments run before Phase 5 already have files; failed or cancelled jobs produce none.
 2. Charts in the HTML report are static SVG (downsampled to ≤ 600 points for display). The Markdown report has no charts.

@@ -8,11 +8,13 @@ A personal quantitative research workbench for XAU/USD (gold). It ingests real h
 
 | Workspace | What it does |
 |-----------|--------------|
+| **Overview** | Data coverage and status (historical, not live), recent research, saved reports and paper sessions, with quick actions. Built only from existing endpoints. |
 | **Terminal** | Candlestick chart (H1 / H4 / D1) from locally stored, validated Dukascopy BID data, with UTC crosshair legend and a data-provenance status bar. |
 | **Backtesting** | Run `ema_cross` or `rsi_reversion` with spread, slippage, commission, SL/TP, three sizing modes and a leverage cap. Equity and drawdown charts, full metrics, trade table and Buy/Sell markers on the chart. |
 | **Optimization & overfitting research** | Grid search over a chronological train / validation / test split. The selection is frozen before the holdout is evaluated once. Reports degradation, Spearman rank correlation, neighbour stability, percentage of profitable candidates, a regime warning and a buy-and-hold benchmark. |
 | **Walk-forward** | Rolling or expanding folds with a stitched out-of-sample equity curve. The final holdout is excluded. |
 | **Historical paper trading** | Replay history one candle at a time. Market orders fill at the next open, with SL/TP, margin, stop-out and a trade journal. The replay cursor is enforced on the server, so unrevealed candles never reach the browser. |
+| **Research Library** | Search, filter and sort saved research results. Open one in Quant Research, view the HTML report or export Markdown. |
 | **Research reports** | On-demand HTML and Markdown reports generated from saved research results (nothing is recomputed). The HTML report is print-ready: use the browser's print dialog to save a PDF. See [`docs/API_CONTRACT.md`](docs/API_CONTRACT.md) (v1.5) and [`docs/REPORTS.md`](docs/REPORTS.md). |
 
 ## Screenshots
@@ -21,6 +23,7 @@ Screenshots are captured from the app running on locally ingested data.
 
 | | |
 |---|---|
+| ![Overview](docs/screenshots/overview.png) Overview | ![Library](docs/screenshots/library.png) Research Library |
 | ![Terminal](docs/screenshots/terminal.png) Terminal chart | ![Backtest](docs/screenshots/backtest.png) Backtesting workspace |
 | ![Optimization](docs/screenshots/research-optimize.png) Research: optimization | ![Walk-forward](docs/screenshots/research-walkforward.png) Research: walk-forward |
 | ![Paper trading](docs/screenshots/paper.png) Historical paper trading | ![Report](docs/screenshots/report.png) Research report |
@@ -94,7 +97,7 @@ Counts below are the single place to update after each phase.
 | Suite | Command | Tests |
 |-------|---------|-------|
 | Backend (pytest) | `cd backend && uv run pytest` | 184 |
-| Frontend (Vitest) | `cd frontend && npm test` | 180 |
+| Frontend (Vitest) | `cd frontend && npm test` | 217 |
 
 Also: `npm run lint` and `npm run build` in `frontend/`. Backend tests need no network and use small hand-written candle fixtures, never market data.
 
@@ -159,4 +162,5 @@ Possible next steps: fill the data gap after 2026-09-30 for a fresh holdout, per
 | [`docs/RESEARCH.md`](docs/RESEARCH.md) | Normative research rules |
 | [`docs/PAPER_TRADING.md`](docs/PAPER_TRADING.md) | Normative paper-trading rules |
 | [`docs/REPORTS.md`](docs/REPORTS.md) | Research report generation (print to PDF) |
+| [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md), [`docs/UX_AUDIT.md`](docs/UX_AUDIT.md) | Design tokens and components; UX audit |
 | [`ARCHITECTURE.md`](ARCHITECTURE.md), [`PROGRESS.md`](PROGRESS.md), [`NEXT_STEPS.md`](NEXT_STEPS.md), [`backend/README.md`](backend/README.md) | Architecture, history, follow-ups, backend notes |

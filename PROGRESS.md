@@ -51,3 +51,38 @@
   - Lead integration fixes: View now scrolls to the re-opened result; the initial chart zoom is capped at ≥ 6 px per bar so phone candles stay legible (they blended to grey before).
 - **Docs (teammate, reviewed by Lead):** portfolio README with a Mermaid architecture diagram, METHODOLOGY, SETUP (reproducibility and troubleshooting), CASE_STUDY and DEMO. The Lead checked the formulas and test claims against the code, and **corrected a Phase 3 statement**: the walk-forward OOS +114 % did not trail buy-and-hold over the same window. Gold rose ~+85 % in that window; +137 % was the whole region.
 - **QA:** 184 backend and 180 frontend tests pass; lint and build are clean, with no chunk warning. A headless-Edge run covered terminal, backtest, saved optimize and walk-forward results, opening the report and printing it to PDF, the Markdown download, a new walk-forward job (it excludes the holdout, so no new holdout look), paper buy with SL/TP plus replay, mobile with no overflow, and the API error shape. It saw zero console errors and zero HTTP errors. QA paper sessions were deleted; the user's own session was kept. Screenshots are in `docs/screenshots/`. They show charts only; no dataset is included.
+
+## 2026-12-04 — UX overhaul: Modern FinTech product experience
+- **Audit (Lead):** `docs/UX_AUDIT.md`. Built from the running app at 375/768/1280/1920 px plus the source. Key findings:
+  - research results were buried under Research;
+  - parameter range inputs had no labels;
+  - one gold accent meant action, selection and warning at once;
+  - the 9-field Paper setup had no explanations;
+  - destructive actions used two-click buttons;
+  - header rows were duplicated.
+- **Foundation (Lead, `8034171`):** navy/slate/blue tokens with a separate `warn` token, type/radius/shadow scale, `lib/theme.ts` for charts, and `app/navigation.ts` (workspace ids, cross-workspace intents, no-leak mounting rules).
+- **Team:** two Sonnet 5.5 teammates with disjoint ownership inside `frontend/**`. The shell teammate had components, App, index.css, api, Overview and Library; the workspaces teammate had Terminal, backtest, chart, Research, Paper and the existing libs.
+  - The user paused the team mid-way ("stop all"). On "continue", the stopped teammates could not be resumed. The shell work was complete; the Lead verified it and finished the remaining Paper integration solo:
+    - wired the guided setup;
+    - hand-offs from other workspaces and session resume;
+    - ConfirmDialogs that state each consequence;
+    - margin-call / blown / finished banners;
+    - tabbed journal;
+    - Play stops when hidden;
+    - type and lint fixes.
+  - The Lead also removed the gold alias (no `*-gold` classes remain), the duplicate Terminal footer and the repeated simulation notices, and fixed a Library placeholder that named a non-existent strategy.
+- **Result:**
+  - collapsible sidebar and mobile drawer across five workspaces (Overview, Trading Terminal, Quant Research, Paper Trading, Research Library);
+  - Overview from existing endpoints only (coverage times, no prices);
+  - Terminal: toolbar, Basic/Advanced backtest form, headline-first metrics, marker filter, paginated trades;
+  - Research: Configure → Run → Compare → Interpret → Save/Export workflow, labelled From/To/Step range builder, conclusions first, export next to the result;
+  - Paper: 4-step guided setup, distinct Buy/Sell, prominent margin banner, confirm dialogs;
+  - Library: search, filters and sort, open / HTML / Markdown;
+  - shared primitives in `components/ui` (`docs/DESIGN_SYSTEM.md`).
+  - No backend, API contract, calculation or execution-rule changes.
+- **QA:** 184 backend and 217 frontend tests pass; lint and build are clean (main chunk 273 kB, was 428 kB). A headless-Edge end-to-end run covered:
+  - quick action → backtest and marker filter;
+  - Library search, Markdown export, HTML report and open → Research conclusions;
+  - Paper wizard → buy with SL/TP → step/play → navigate away and resume → Finish dialog (Escape closes) → finished banner → delete of the QA session.
+  - The user's own session was opened read-only, never modified.
+  - Zero console errors, zero HTTP errors, no candle beyond the cursor, zero `/ohlc` requests while Paper is visible (including Overview/Library/Research round-trips), no Terminal chart mounted with Paper, and no horizontal overflow at 375/768/1280/1920 px.

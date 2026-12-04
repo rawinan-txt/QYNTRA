@@ -36,8 +36,9 @@ A zero-budget XAU/USD quantitative research and **historical paper trading** pla
  ┌──────────────── frontend/ (React + TS + Vite + Tailwind) ────────┐
  │ api/        typed client mirroring the contract                  │
  │ features/chart/  Lightweight Charts candlestick, crosshair legend│
- │ components/ terminal shell, toolbar, status bar                  │
- │ features/backtest, features/research, features/paper            │
+ │ app/        navigation contract (5 workspaces, intents, no-leak) │
+ │ components/ ui primitives (design system), shell: sidebar, drawer│
+ │ features/   overview, terminal, backtest, research, paper, library│
  └──────────────────────────────────────────────────────────────────┘
 ```
 
