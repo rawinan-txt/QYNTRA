@@ -10,6 +10,7 @@ import {
 } from '../../lib/researchHeatmap'
 import { formatParams, formatScore } from '../../lib/researchFormat'
 import { Segmented } from './ui'
+import { THEME } from '../../lib/theme'
 
 interface Props {
   candidates: readonly Candidate[]
@@ -18,7 +19,7 @@ interface Props {
 }
 
 const HATCH =
-  'repeating-linear-gradient(45deg, #161b22 0, #161b22 4px, #232a33 4px, #232a33 5px)'
+  `repeating-linear-gradient(45deg, ${THEME.surface} 0, ${THEME.surface} 4px, ${THEME.line} 4px, ${THEME.line} 5px)`
 
 function HeatmapImpl({ candidates, params, objectiveLabel }: Props) {
   const [xSel, setX] = useState(params[0] ?? '')
@@ -40,7 +41,7 @@ function HeatmapImpl({ candidates, params, objectiveLabel }: Props) {
       <div className="flex flex-wrap items-end gap-3 text-xs">
         <label className="flex flex-col gap-1">
           <span className="text-muted">X axis</span>
-          <select value={x} onChange={(e) => setX(e.target.value)} className="rounded border border-line bg-bg px-2 py-1 text-text">
+          <select value={x} onChange={(e) => setX(e.target.value)} className="h-8 rounded-md border border-line-strong bg-bg px-2 pr-7 text-xs text-text">
             {params.map((p) => (
               <option key={p} value={p}>{p}</option>
             ))}
@@ -48,7 +49,7 @@ function HeatmapImpl({ candidates, params, objectiveLabel }: Props) {
         </label>
         <label className="flex flex-col gap-1">
           <span className="text-muted">Y axis</span>
-          <select value={y} onChange={(e) => setY(e.target.value)} className="rounded border border-line bg-bg px-2 py-1 text-text">
+          <select value={y} onChange={(e) => setY(e.target.value)} className="h-8 rounded-md border border-line-strong bg-bg px-2 pr-7 text-xs text-text">
             <option value="">(none)</option>
             {params.filter((p) => p !== x).map((p) => (
               <option key={p} value={p}>{p}</option>
@@ -66,8 +67,8 @@ function HeatmapImpl({ candidates, params, objectiveLabel }: Props) {
         />
       </div>
       <p className="text-[11px] text-faint">
-        Colour = {objectiveLabel} on the {metric} segment (teal positive, red negative). Hatched = no eligible score.
-        Gold outline = selected configuration.
+        Colour = {objectiveLabel} on the {metric} segment (green positive, red negative). Hatched = no eligible score.
+        White outline = selected configuration.
         {aggregated && ' Other parameters are aggregated by the best score.'}
       </p>
       <div className="overflow-auto rounded border border-line bg-bg p-2">
@@ -125,7 +126,7 @@ function Row({
             onFocus={() => onHover(cell ?? null)}
             onBlur={() => onHover(null)}
             className={`num flex h-8 items-center justify-center text-[10px] text-text ${
-              cell?.selected ? 'outline-2 -outline-offset-2 outline-gold' : ''
+              cell?.selected ? 'outline-2 -outline-offset-2 outline-text' : ''
             }`}
             style={{
               background: !cell ? 'transparent' : has ? divergingColor(cell.score!, maxAbs) : HATCH,

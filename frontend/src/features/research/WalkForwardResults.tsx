@@ -1,61 +1,36 @@
 import { useMemo, memo } from 'react'
 import type { WalkForwardResult } from '../../api/types'
+import { Banner } from '../../components/ui/Banner'
+import { Table, Td, Th, Tr } from '../../components/ui/Table'
 import { DASH, formatPlainPct, formatRatio, formatSignedPct, formatUsd, toneOf } from '../../lib/backtestFormat'
 import { formatIsoUtc } from '../../lib/format'
-import { formatParams, formatRange, formatScore } from '../../lib/researchFormat'
+import { foldBars, formatParams, formatRange, formatScore } from '../../lib/researchFormat'
+import { THEME } from '../../lib/theme'
+import { Conclusions } from './Conclusions'
 import { EquityLines, type LineSpec } from './EquityLines'
-import { Section, Stat, TONE_CLASS, Warning, Badge } from './ui'
+import { Badge, Section, Stat, TONE_CLASS } from './ui'
 
 function WalkForwardResultsImpl({ result: r }: { result: WalkForwardResult }) {
   const a = r.aggregate
   const m = r.oos.metrics
   const series = useMemo<LineSpec[]>(
-    () => [{ label: 'Out-of-sample (stitched)', color: '#b48ead', points: r.oos.equity }],
+    () => [{ label: 'Out-of-sample (stitched)', color: THEME.series[1], points: r.oos.equity }],
     [r.oos.equity],
   )
   const d = r.dataset
+  const bars = useMemo(() => foldBars(r.folds), [r.folds])
+  const details: [string, string][] = [
+    ['Dataset', `${d.symbol} ${d.timeframe} ${d.price_side.toUpperCase()} · ${d.provider} · ${d.bars.toLocaleString('en-US')} bars`],
+    ['Retrieved', formatIsoUtc(d.retrieved_at)],
+    ['Fingerprint', `${d.fingerprint} · code v${d.code_version}`],
+    ['Mode', `${r.config.mode}, ${r.config.folds} folds, test window ${r.config.test_window_bars} bars, initial train ${r.config.initial_train_bars} bars`],
+    ['Walk-forward region', `${formatRange(r.region.first, r.region.last)} (${r.region.bars.toLocaleString('en-US')} bars) · gold buy & hold ${formatSignedPct(r.region.underlying_change_pct)}`],
+    ['Excluded final holdout', `${formatRange(r.holdout.first, r.holdout.last)} (${r.holdout.bars.toLocaleString('en-US')} bars, untouched) · gold buy & hold ${formatSignedPct(r.holdout.underlying_change_pct)}`],
+    ['Trials per fold', `${r.grid.valid_combinations} valid of ${r.grid.raw_combinations} raw (${r.grid.invalid_skipped} skipped)`],
+  ]
   return (
-    <div className="flex flex-col gap-5">
-      <Section title="Experiment summary">
-        <div className="grid gap-2 rounded border border-line bg-surface p-3 text-[11px] sm:grid-cols-2">
-          <div className="num text-muted">
-            <span className="text-faint">Dataset </span>
-            {d.symbol} {d.timeframe} {d.price_side.toUpperCase()} · {d.provider} · {d.bars.toLocaleString('en-US')} bars
-          </div>
-          <div className="num text-muted">
-            <span className="text-faint">Retrieved </span>
-            {formatIsoUtc(d.retrieved_at)}
-          </div>
-          <div className="num text-muted">
-            <span className="text-faint">Fingerprint </span>
-            {d.fingerprint} <span className="text-faint">· code v{d.code_version}</span>
-          </div>
-          <div className="num text-muted">
-            <span className="text-faint">Mode </span>
-            {r.config.mode}, {r.config.folds} folds, test window {r.config.test_window_bars} bars, initial train{' '}
-            {r.config.initial_train_bars} bars
-          </div>
-          <div className="num text-muted sm:col-span-2">
-            <span className="text-faint">Walk-forward region </span>
-            {formatRange(r.region.first, r.region.last)} ({r.region.bars.toLocaleString('en-US')} bars) · <span className="text-faint">gold B&H </span>{formatSignedPct(r.region.underlying_change_pct)}
-          </div>
-          <div className="num text-muted sm:col-span-2">
-            <span className="text-faint">Excluded final holdout (untouched) </span>
-            {formatRange(r.holdout.first, r.holdout.last)} ({r.holdout.bars.toLocaleString('en-US')} bars) · <span className="text-faint">gold B&H </span>{formatSignedPct(r.holdout.underlying_change_pct)}
-          </div>
-          <div className="num text-muted sm:col-span-2">
-            <span className="text-faint">Trials per fold </span>
-            {r.grid.valid_combinations} valid of {r.grid.raw_combinations} raw ({r.grid.invalid_skipped} skipped)
-          </div>
-        </div>
-        {r.warnings.length > 0 && (
-          <ul className="flex flex-col gap-1.5" aria-label="Warnings">
-            {r.warnings.map((w) => (
-              <Warning key={w}>{w}</Warning>
-            ))}
-          </ul>
-        )}
-      </Section>
+    <div className="flex flex-col gap-6">
+      <Conclusions result={r} />
 
       <Section title="Aggregate (out-of-sample)">
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
@@ -71,9 +46,7 @@ function WalkForwardResultsImpl({ result: r }: { result: WalkForwardResult }) {
           <Stat label="OOS final equity" value={formatUsd(m.final_equity)} />
         </div>
         {m.stopped_out && (
-          <p role="alert" className="rounded border border-down/60 bg-down/15 px-3 py-1.5 text-xs font-medium text-down">
-            Account stopped out — equity reached zero
-          </p>
+          <Banner tone="danger" title="Account stopped out">Equity reached zero in the stitched out-of-sample run.</Banner>
         )}
         <div className="num text-[11px] text-muted">
           {Object.entries(a.param_ranges).map(([k, v]) => (
@@ -86,44 +59,74 @@ function WalkForwardResultsImpl({ result: r }: { result: WalkForwardResult }) {
       </Section>
 
       <Section title="Stitched out-of-sample equity (test windows only)">
-        <div className="h-72 overflow-hidden rounded border border-line">
+        <div className="h-72 overflow-hidden rounded-lg border border-line">
           <EquityLines series={series} ariaLabel="Stitched out-of-sample walk-forward equity (UTC)" />
         </div>
       </Section>
 
+      <Section title="Fold results: train vs test return">
+        <ul className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-muted" aria-label="Chart legend">
+          <li className="flex items-center gap-1.5"><span className="inline-block h-2 w-4 rounded-sm" style={{ background: THEME.series[0] }} aria-hidden="true" />Train return</li>
+          <li className="flex items-center gap-1.5"><span className="inline-block h-2 w-4 rounded-sm" style={{ background: THEME.up }} aria-hidden="true" />Test return, positive</li>
+          <li className="flex items-center gap-1.5"><span className="inline-block h-2 w-4 rounded-sm" style={{ background: THEME.down }} aria-hidden="true" />Test return, negative</li>
+        </ul>
+        <ol className="flex flex-col gap-1.5 rounded-lg border border-line bg-surface p-3" aria-label="Per-fold train and test return">
+          {bars.map((b) => (
+            <li key={b.index} className="grid grid-cols-[3.5rem_1fr_auto] items-center gap-2 text-xs" aria-label={`Fold ${b.index + 1}: train ${formatSignedPct(b.train)}, test ${formatSignedPct(b.test)}${b.skipped ? ', skipped' : ''}`}>
+              <span className="num text-muted">Fold {b.index + 1}</span>
+              <span className="flex flex-col gap-0.5" aria-hidden="true">
+                <span className="block h-1.5 rounded-sm" style={{ width: `${b.trainWidth}%`, background: THEME.series[0], opacity: b.skipped ? 0.3 : 1 }} />
+                <span className="block h-1.5 rounded-sm" style={{ width: `${b.testWidth}%`, background: (b.test ?? 0) < 0 ? THEME.down : THEME.up, opacity: b.skipped ? 0.3 : 1 }} />
+              </span>
+              <span className="num whitespace-nowrap text-right text-[11px]">
+                <span className="text-muted">{formatSignedPct(b.train)}</span>
+                {' / '}
+                <span className={TONE_CLASS[toneOf(b.test)]}>{formatSignedPct(b.test)}</span>
+              </span>
+            </li>
+          ))}
+        </ol>
+        <p className="text-[11px] text-faint">Bar length is the absolute return relative to the largest fold return; the sign is shown in the numbers (train / test). {DASH} = fold skipped.</p>
+      </Section>
+
       <Section title="Folds">
-        <div className="overflow-x-auto rounded border border-line">
-          <table className="w-full min-w-240 border-collapse text-xs">
-            <thead className="bg-surface-2 text-left text-[10px] uppercase tracking-wider text-faint">
-              <tr>
-                {['#', 'Train window', 'Test window', 'Gold B&H (test)', 'Selected params', 'Train Sharpe', 'Test Sharpe', 'Train ret', 'Test ret', 'Status'].map((h, i) => (
-                  <th key={h} scope="col" className={`px-3 py-2 font-medium ${i >= 5 && i <= 8 ? 'text-right' : ''}`}>{h}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {r.folds.map((f) => (
-                <tr key={f.index} className={`border-t border-line/60 ${f.skipped ? 'opacity-50' : ''}`}>
-                  <td className="num px-3 py-1.5 text-muted">{f.index + 1}</td>
-                  <td className="num whitespace-nowrap px-3 py-1.5 text-muted">{formatRange(f.train.first, f.train.last)}</td>
-                  <td className="num whitespace-nowrap px-3 py-1.5 text-muted">{formatRange(f.test.first, f.test.last)}</td>
-                  <td className="num px-3 py-1.5 text-muted">{formatSignedPct(f.test.underlying_change_pct)}</td>
-                  <td className="num whitespace-nowrap px-3 py-1.5">{formatParams(f.selected_params)}</td>
-                  <td className="num px-3 py-1.5 text-right">{formatScore(f.train_metrics?.sharpe_ratio)}</td>
-                  <td className="num px-3 py-1.5 text-right">{formatScore(f.test_metrics?.sharpe_ratio)}</td>
-                  <td className="num px-3 py-1.5 text-right">{formatSignedPct(f.train_metrics?.total_return_pct)}</td>
-                  <td className={`num px-3 py-1.5 text-right ${TONE_CLASS[toneOf(f.test_metrics?.total_return_pct)]}`}>
-                    {formatSignedPct(f.test_metrics?.total_return_pct)}
-                  </td>
-                  <td className="px-3 py-1.5">
-                    {f.skipped ? <Badge tone="muted">skipped: no eligible candidate</Badge> : <span className="text-faint">{f.eligible_candidates} eligible</span>}
-                  </td>
-                </tr>
+        <Table caption="Walk-forward folds (scrollable)" className="rounded-lg border border-line">
+          <thead>
+            <tr>
+              {['#', 'Train window', 'Test window', 'Gold B&H (test)', 'Selected params', 'Train Sharpe', 'Test Sharpe', 'Train ret', 'Test ret', 'Status'].map((h, i) => (
+                <Th key={h} numeric={i >= 5 && i <= 8}>{h}</Th>
               ))}
-            </tbody>
-          </table>
-        </div>
-        <p className="text-[10px] text-faint">{DASH} = fold skipped (flat, equity carried forward).</p>
+            </tr>
+          </thead>
+          <tbody>
+            {r.folds.map((f) => (
+              <Tr key={f.index} className={f.skipped ? 'opacity-50' : ''}>
+                <Td className="num text-muted">{f.index + 1}</Td>
+                <Td className="num whitespace-nowrap text-muted">{formatRange(f.train.first, f.train.last)}</Td>
+                <Td className="num whitespace-nowrap text-muted">{formatRange(f.test.first, f.test.last)}</Td>
+                <Td className="num text-muted">{formatSignedPct(f.test.underlying_change_pct)}</Td>
+                <Td className="num whitespace-nowrap">{formatParams(f.selected_params)}</Td>
+                <Td numeric>{formatScore(f.train_metrics?.sharpe_ratio)}</Td>
+                <Td numeric>{formatScore(f.test_metrics?.sharpe_ratio)}</Td>
+                <Td numeric>{formatSignedPct(f.train_metrics?.total_return_pct)}</Td>
+                <Td numeric className={TONE_CLASS[toneOf(f.test_metrics?.total_return_pct)]}>{formatSignedPct(f.test_metrics?.total_return_pct)}</Td>
+                <Td>{f.skipped ? <Badge tone="muted">skipped: no eligible candidate</Badge> : <span className="text-faint">{f.eligible_candidates} eligible</span>}</Td>
+              </Tr>
+            ))}
+          </tbody>
+        </Table>
+        <p className="text-[11px] text-faint">{DASH} = fold skipped (flat, equity carried forward).</p>
+      </Section>
+
+      <Section title="Experiment details">
+        <dl className="grid gap-x-6 gap-y-1 rounded-lg border border-line bg-surface p-3 text-xs sm:grid-cols-[max-content_1fr]">
+          {details.map(([k, v]) => (
+            <div key={k} className="contents">
+              <dt className="text-faint">{k}</dt>
+              <dd className="num break-words text-muted">{v}</dd>
+            </div>
+          ))}
+        </dl>
       </Section>
     </div>
   )

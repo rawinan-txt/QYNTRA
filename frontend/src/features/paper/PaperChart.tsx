@@ -16,9 +16,10 @@ import type { Candle, PaperPosition, PaperTrade } from '../../api/types'
 import { toChartData } from '../../lib/chartData'
 import { MARKER_LABEL_MAX_BARS, markersForZoom } from '../../lib/chartMarkers'
 import { paperMarkers, positionPriceLines } from '../../lib/paperChart'
+import { THEME } from '../../lib/theme'
 
-const UP = '#26a69a'
-const DOWN = '#ef5350'
+const UP = THEME.up
+const DOWN = THEME.down
 const VISIBLE_BARS = 120
 
 interface Props {
@@ -45,19 +46,19 @@ export function PaperChart({ candles, trades, positions, sessionKey }: Props) {
     const chart = createChart(host, {
       autoSize: true,
       layout: {
-        background: { type: ColorType.Solid, color: '#0b0d10' },
-        textColor: '#8a94a1',
+        background: { type: ColorType.Solid, color: THEME.bg },
+        textColor: THEME.muted,
         fontFamily: 'ui-monospace, Consolas, monospace',
         fontSize: 11,
         attributionLogo: true,
       },
-      grid: { vertLines: { color: '#161b22' }, horzLines: { color: '#161b22' } },
-      rightPriceScale: { borderColor: '#232a33', scaleMargins: { top: 0.08, bottom: 0.06 } },
-      timeScale: { borderColor: '#232a33', timeVisible: true, secondsVisible: false, rightOffset: 6 },
+      grid: { vertLines: { color: THEME.line }, horzLines: { color: THEME.line } },
+      rightPriceScale: { borderColor: THEME.line, scaleMargins: { top: 0.08, bottom: 0.06 } },
+      timeScale: { borderColor: THEME.line, timeVisible: true, secondsVisible: false, rightOffset: 6 },
       crosshair: {
         mode: CrosshairMode.Normal,
-        vertLine: { color: '#5d6672', labelBackgroundColor: '#232a33' },
-        horzLine: { color: '#5d6672', labelBackgroundColor: '#232a33' },
+        vertLine: { color: THEME.faint, labelBackgroundColor: THEME.lineStrong },
+        horzLine: { color: THEME.faint, labelBackgroundColor: THEME.lineStrong },
       },
     })
     const series = chart.addSeries(CandlestickSeries, {

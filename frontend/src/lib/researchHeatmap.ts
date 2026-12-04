@@ -76,13 +76,13 @@ export function aggregateHeatmap(
 }
 
 /**
- * Diverging colour: negative -> red, 0 -> neutral dark, positive -> teal. Symmetric around 0,
+ * Diverging colour: negative -> red, 0 -> neutral dark, positive -> green (same up/down semantics as P&L everywhere). Symmetric around 0,
  * scaled by `maxAbs`. Returns an `rgb()` string.
  */
 export function divergingColor(value: number, maxAbs: number): string {
-  const neutral = [34, 42, 51]
-  const pos = [38, 166, 154]
-  const neg = [239, 83, 80]
+  const neutral = [27, 38, 56] // THEME.surface2
+  const pos = [34, 197, 94] // THEME.up
+  const neg = [239, 68, 68] // THEME.down
   const t = maxAbs > 0 ? Math.min(1, Math.abs(value) / maxAbs) : 0
   const target = value >= 0 ? pos : neg
   const rgb = neutral.map((n, i) => Math.round(n + (target[i]! - n) * t))

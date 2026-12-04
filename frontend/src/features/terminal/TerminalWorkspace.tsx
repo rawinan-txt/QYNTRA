@@ -1,15 +1,15 @@
-import { lazy, Suspense, useCallback, useMemo, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import { ApiError } from '../../api/client'
 import type { BacktestResult, Timeframe } from '../../api/types'
 import { ChartView } from '../chart/ChartView'
 import { useMarketData, type CandleWindow } from '../chart/useMarketData'
 import type { ResultsView } from '../../features/backtest/ResultsPanel'
 import { useBacktestRun, useStrategies } from '../../features/backtest/useBacktest'
-import { Header } from '../../components/layout/Header'
 import { StatusBar } from '../../components/layout/StatusBar'
 import { ChartSkeleton, ErrorPanel, InlineError, LoadingBlock } from '../../components/layout/States'
-import { Toolbar, type Workspace } from '../../components/layout/Toolbar'
-import { tradesToMarkers } from '../../lib/chartMarkers'
+import type { WorkspaceProps } from '../../app/navigation'
+import { filterMarkers, tradesToMarkers, type MarkerFilter } from '../../lib/chartMarkers'
+import { TerminalToolbar } from './TerminalToolbar'
 
 // The backtest panel is only needed once opened (B), so it is split out of the initial bundle.
 const ConfigPanel = lazy(() => import('../../features/backtest/ConfigPanel').then((m) => ({ default: m.ConfigPanel })))
@@ -19,18 +19,14 @@ const SYMBOL = 'XAUUSD'
 /** Max candles the API returns; used while a backtest is shown so markers cover its range. */
 const BACKTEST_CANDLE_LIMIT = 20000
 
-interface Props {
-  workspace: Workspace
-  onWorkspace: (w: Workspace) => void
-}
-
 /** Phase 1/2 terminal: candlestick chart + backtest panel. Calls /ohlc, so it is unmounted while Paper is active. */
-export function TerminalWorkspace({ workspace, onWorkspace }: Props) {
+export function TerminalWorkspace({ active, intent, onIntentHandled }: WorkspaceProps) {
   const [timeframe, setTimeframe] = useState<Timeframe>('H1')
   const [resetToken, setResetToken] = useState(0)
   const [panelOpen, setPanelOpen] = useState(false)
   const [everOpened, setEverOpened] = useState(false)
   const [result, setResult] = useState<BacktestResult | null>(null)
+  const [markerFilter, setMarkerFilter] = useState<MarkerFilter>('all')
 
   const onResult = useCallback((r: BacktestResult) => {
     setResult(r)
@@ -59,9 +55,20 @@ export function TerminalWorkspace({ workspace, onWorkspace }: Props) {
   const ohlc = state.status === 'ready' ? state.ohlc : null
 
   const markers = useMemo(
-    () => (backtestActive && result && ohlc ? tradesToMarkers(result.trades, ohlc.candles) : []),
-    [backtestActive, result, ohlc],
+    () => (backtestActive && result && ohlc ? filterMarkers(tradesToMarkers(result.trades, ohlc.candles), markerFilter) : []),
+    [backtestActive, result, ohlc, markerFilter],
   )
+
+  // Cross-workspace intent: open the backtest panel.
+  // State is adjusted during render (React's pattern for deriving state from a prop); the shell is told afterwards.
+  const wantsBacktest = intent?.type === 'open-backtest'
+  if (wantsBacktest && !panelOpen) {
+    setEverOpened(true)
+    setPanelOpen(true)
+  }
+  useEffect(() => {
+    if (wantsBacktest) onIntentHandled()
+  }, [wantsBacktest, onIntentHandled])
 
   const clearResults = useCallback(() => {
     run.cancel()
@@ -74,17 +81,18 @@ export function TerminalWorkspace({ workspace, onWorkspace }: Props) {
   else if (result) view = { status: 'ready', result }
 
   return (
-    <div className={workspace === 'terminal' ? 'flex h-full min-w-0 flex-col overflow-x-hidden' : 'hidden'}>
-      <Header candles={ohlc?.candles ?? []} />
-      <Toolbar
-        workspace={workspace}
-        onWorkspace={onWorkspace}
+    <div className={active ? 'flex h-full min-w-0 flex-col overflow-x-hidden' : 'hidden'}>
+      <TerminalToolbar
+        active={active}
         timeframe={timeframe}
         onTimeframe={setTimeframe}
-        onReset={reset}
+        onFit={reset}
         backtestOpen={panelOpen}
         hasResult={result !== null}
         onToggleBacktest={togglePanel}
+        markerFilter={markerFilter}
+        onMarkerFilter={setMarkerFilter}
+        showMarkerFilter={backtestActive}
       />
       <div className='flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden'>
         {panelOpen && (
@@ -145,7 +153,7 @@ export function TerminalWorkspace({ workspace, onWorkspace }: Props) {
                 <button
                   type="button"
                   onClick={() => setTimeframe(result.config.timeframe)}
-                  className="text-gold hover:underline"
+                  className="text-primary hover:underline"
                 >
                   Switch to {result.config.timeframe}
                 </button>

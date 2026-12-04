@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Candle, Trade } from '../api/types'
-import { exitShape, MARKER_DOWN, MARKER_LABEL_MAX_BARS, MARKER_UP, markersForZoom, tradesToMarkers } from './chartMarkers'
+import { exitShape, filterMarkers, MARKER_DOWN, MARKER_LABEL_MAX_BARS, MARKER_UP, markersForZoom, tradesToMarkers } from './chartMarkers'
 import { toDrawdownSeries, toEquitySeries } from './equityData'
 
 // Hand-written fixtures, not market data.
@@ -60,6 +60,19 @@ describe('tradesToMarkers', () => {
   it('handles empty inputs', () => {
     expect(tradesToMarkers([], candles)).toEqual([])
     expect(tradesToMarkers([trade({})], [])).toEqual([])
+  })
+})
+
+describe('filterMarkers', () => {
+  const ms = tradesToMarkers([trade({})], candles)
+  it('keeps everything for all and nothing for none', () => {
+    expect(filterMarkers(ms, 'all')).toEqual(ms)
+    expect(filterMarkers(ms, 'none')).toEqual([])
+  })
+  it('keeps only entries or only exits without mutating the input', () => {
+    expect(filterMarkers(ms, 'entries').map((m) => m.text)).toEqual(['Buy'])
+    expect(filterMarkers(ms, 'exits').map((m) => m.text)).toEqual(['Exit'])
+    expect(ms).toHaveLength(2)
   })
 })
 

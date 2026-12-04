@@ -10,6 +10,7 @@ import {
   formatSignedUsd,
   formatUsd,
   sortTrades,
+  splitMetricCards,
   toneOf,
 } from './backtestFormat'
 
@@ -91,5 +92,15 @@ describe('sortTrades', () => {
   })
   it('sorts strings', () => {
     expect(sortTrades(trades, 'side', 'asc').map((t) => t.id)).toEqual([1, 3, 2])
+  })
+})
+
+describe('splitMetricCards', () => {
+  it('puts return, drawdown, Sharpe and trades first and keeps every other card', () => {
+    const cards = buildMetricCards(metrics)
+    const { headline, secondary } = splitMetricCards(cards)
+    expect(headline.map((c) => c.key)).toEqual(['total_return', 'max_dd', 'sharpe', 'trades'])
+    expect(secondary.map((c) => c.key)).not.toContain('total_return')
+    expect(headline.length + secondary.length).toBe(cards.length)
   })
 })

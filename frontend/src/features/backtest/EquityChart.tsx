@@ -8,6 +8,7 @@ import {
 } from 'lightweight-charts'
 import type { EquityPoint } from '../../api/types'
 import { toDrawdownSeries, toEquitySeries } from '../../lib/equityData'
+import { THEME } from '../../lib/theme'
 
 interface Props {
   points: readonly EquityPoint[]
@@ -26,43 +27,43 @@ function EquityChartImpl({ points }: Props) {
     const chart = createChart(host, {
       autoSize: true,
       layout: {
-        background: { type: ColorType.Solid, color: '#0b0d10' },
-        textColor: '#8a94a1',
+        background: { type: ColorType.Solid, color: THEME.bg },
+        textColor: THEME.muted,
         fontFamily: 'ui-monospace, Consolas, monospace',
         fontSize: 11,
         attributionLogo: false,
-        panes: { separatorColor: '#232a33', separatorHoverColor: '#323b47' },
+        panes: { separatorColor: THEME.line, separatorHoverColor: THEME.lineStrong },
       },
-      grid: { vertLines: { color: '#161b22' }, horzLines: { color: '#161b22' } },
-      rightPriceScale: { borderColor: '#232a33' },
-      timeScale: { borderColor: '#232a33', timeVisible: true, secondsVisible: false, minBarSpacing: 0.01 }, // allow fitContent on ~22k H1 points
+      grid: { vertLines: { color: THEME.line }, horzLines: { color: THEME.line } },
+      rightPriceScale: { borderColor: THEME.line },
+      timeScale: { borderColor: THEME.line, timeVisible: true, secondsVisible: false, minBarSpacing: 0.01 }, // allow fitContent on ~22k H1 points
       crosshair: {
-        vertLine: { color: '#5d6672', labelBackgroundColor: '#232a33' },
-        horzLine: { color: '#5d6672', labelBackgroundColor: '#232a33' },
+        vertLine: { color: THEME.faint, labelBackgroundColor: THEME.lineStrong },
+        horzLine: { color: THEME.faint, labelBackgroundColor: THEME.lineStrong },
       },
     })
     equityRef.current = chart.addSeries(
       AreaSeries,
       {
-        lineColor: '#d4af37',
-        topColor: 'rgba(212,175,55,0.28)',
-        bottomColor: 'rgba(212,175,55,0.02)',
+        lineColor: THEME.primary,
+        topColor: 'rgba(59,130,246,0.28)',
+        bottomColor: 'rgba(59,130,246,0.02)',
         lineWidth: 2,
         priceFormat: { type: 'price', precision: 2, minMove: 0.01 },
-        title: 'Equity',
+        title: '',
       },
       0,
     )
     ddRef.current = chart.addSeries(
       AreaSeries,
       {
-        lineColor: '#ef5350',
-        topColor: 'rgba(239,83,80,0.02)',
-        bottomColor: 'rgba(239,83,80,0.30)',
+        lineColor: THEME.down,
+        topColor: 'rgba(239,68,68,0.02)',
+        bottomColor: 'rgba(239,68,68,0.30)',
         invertFilledArea: true,
         lineWidth: 1,
         priceFormat: { type: 'custom', minMove: 0.01, formatter: (v: number) => `${v.toFixed(2)}%` },
-        title: 'DD %',
+        title: '',
       },
       1,
     )
@@ -83,12 +84,19 @@ function EquityChartImpl({ points }: Props) {
   }, [points])
 
   return (
-    <div
-      ref={hostRef}
-      className="h-full min-h-48 w-full"
-      role="img"
-      aria-label="Equity curve and drawdown chart (UTC)"
-    />
+    <div className="flex h-full min-h-48 w-full flex-col">
+      <ul className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-0.5 border-b border-line bg-surface px-3 py-1.5 text-[11px] text-muted" aria-label="Chart legend">
+        <li className="flex items-center gap-1.5">
+          <span className="h-0.5 w-4 rounded" style={{ background: THEME.primary }} aria-hidden="true" />
+          Equity (USD), top pane
+        </li>
+        <li className="flex items-center gap-1.5">
+          <span className="h-0.5 w-4 rounded" style={{ background: THEME.down }} aria-hidden="true" />
+          Drawdown (%), bottom pane
+        </li>
+      </ul>
+      <div ref={hostRef} className="min-h-0 w-full flex-1" role="img" aria-label="Equity curve and drawdown chart (UTC)" />
+    </div>
   )
 }
 

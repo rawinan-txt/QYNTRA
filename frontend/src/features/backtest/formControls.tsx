@@ -1,7 +1,12 @@
-import { useId } from 'react'
+import { useId, type ReactNode } from 'react'
+import { Input, NumberInput as UiNumberInput, Select as UiSelect } from '../../components/ui/Field'
 
-export function SectionTitle({ children }: { children: React.ReactNode }) {
-  return <h3 className="text-[10px] font-medium uppercase tracking-widest text-faint">{children}</h3>
+/**
+ * Compact form controls shared by the Terminal, Research and Paper forms. Thin adapters over components/ui/Field
+ * (string-valued onChange, option lists) so every form uses the same control styling.
+ */
+export function SectionTitle({ children }: { children: ReactNode }) {
+  return <h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted">{children}</h3>
 }
 
 export function ErrorText({ children }: { children?: string }) {
@@ -16,16 +21,19 @@ export function ErrorText({ children }: { children?: string }) {
 export function Field({
   label,
   error,
+  hint,
   children,
 }: {
-  label: string
+  label: ReactNode
   error?: string
-  children: React.ReactNode
+  hint?: ReactNode
+  children: ReactNode
 }) {
   return (
     <label className="flex min-w-0 flex-col gap-1">
-      <span className="truncate text-muted">{label}</span>
+      <span className="text-xs text-muted">{label}</span>
       {children}
+      {hint && !error && <span className="text-[11px] leading-4 text-faint">{hint}</span>}
       <ErrorText>{error}</ErrorText>
     </label>
   )
@@ -40,25 +48,45 @@ interface NumberInputProps {
   placeholder?: string
   invalid?: boolean
   name: string
+  disabled?: boolean
+  'aria-label'?: string
 }
 
-export function NumberInput({ value, onChange, min, max, step, placeholder, invalid, name }: NumberInputProps) {
+export function NumberInput({ value, onChange, invalid, ...rest }: NumberInputProps) {
   return (
-    <input
-      type="number"
-      inputMode="decimal"
-      name={name}
+    <UiNumberInput
       value={value}
-      min={min}
-      max={max}
-      step={step}
-      placeholder={placeholder}
-      aria-invalid={invalid || undefined}
       onChange={(e) => onChange(e.target.value)}
-      className={`num w-full rounded border bg-bg px-2 py-1.5 text-text placeholder:text-faint ${
-        invalid ? 'border-down/70' : 'border-line'
-      }`}
+      aria-invalid={invalid || undefined}
+      {...rest}
     />
+  )
+}
+
+export function DateInput({
+  label,
+  value,
+  onChange,
+  error,
+  name,
+}: {
+  label: string
+  value: string
+  onChange: (v: string) => void
+  error?: string
+  name?: string
+}) {
+  return (
+    <Field label={label} error={error}>
+      <Input
+        type="date"
+        name={name}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        aria-invalid={!!error || undefined}
+        className="num"
+      />
+    </Field>
   )
 }
 
@@ -67,30 +95,28 @@ export function Select({
   value,
   onChange,
   options,
+  hint,
 }: {
   label: string
   value: string
   onChange: (v: string) => void
   options: readonly { value: string; label: string }[]
+  hint?: ReactNode
 }) {
   const id = useId()
   return (
     <div className="flex min-w-0 flex-col gap-1">
-      <label htmlFor={id} className="truncate text-muted">
+      <label htmlFor={id} className="text-xs text-muted">
         {label}
       </label>
-      <select
-        id={id}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="w-full rounded border border-line bg-bg px-2 py-1.5 text-text"
-      >
+      <UiSelect id={id} value={value} onChange={(e) => onChange(e.target.value)}>
         {options.map((o) => (
           <option key={o.value} value={o.value}>
             {o.label}
           </option>
         ))}
-      </select>
+      </UiSelect>
+      {hint && <span className="text-[11px] leading-4 text-faint">{hint}</span>}
     </div>
   )
 }

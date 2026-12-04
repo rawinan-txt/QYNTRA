@@ -47,7 +47,7 @@ export function Term({ label, text }: { label: string; text?: string }) {
         onFocus={show}
         onBlur={() => setPos(null)}
         onKeyDown={(e) => e.key === 'Escape' && setPos(null)}
-        className="inline-flex size-3.5 shrink-0 items-center justify-center rounded-full border border-line-strong text-[9px] leading-none text-muted hover:border-gold hover:text-gold"
+        className="inline-flex size-3.5 shrink-0 items-center justify-center rounded-full border border-line-strong text-[9px] leading-none text-muted hover:border-primary hover:text-primary"
       >
         ?
       </button>

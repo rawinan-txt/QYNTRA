@@ -157,3 +157,29 @@ export function comparisonRows(
     row('stop', 'Stopped out', (m) => (m.stopped_out ? 'YES' : 'no')),
   ]
 }
+
+export interface FoldBar {
+  index: number
+  skipped: boolean
+  train: number | null
+  test: number | null
+  /** Bar lengths as a share (0..100) of the largest absolute return across all folds. */
+  trainWidth: number
+  testWidth: number
+}
+
+/** Per-fold train vs test return bars for the walk-forward visualisation. Display scaling only. */
+export function foldBars(
+  folds: readonly { index: number; skipped?: boolean; train_metrics: { total_return_pct: number | null } | null; test_metrics: { total_return_pct: number | null } | null }[],
+): FoldBar[] {
+  const val = (v: number | null | undefined) => (v === null || v === undefined || !Number.isFinite(v) ? null : v)
+  const rows = folds.map((f) => ({
+    index: f.index,
+    skipped: !!f.skipped,
+    train: val(f.train_metrics?.total_return_pct),
+    test: val(f.test_metrics?.total_return_pct),
+  }))
+  const max = Math.max(0, ...rows.flatMap((r) => [Math.abs(r.train ?? 0), Math.abs(r.test ?? 0)]))
+  const w = (v: number | null) => (v === null || max === 0 ? 0 : (Math.abs(v) / max) * 100)
+  return rows.map((r) => ({ ...r, trainWidth: w(r.train), testWidth: w(r.test) }))
+}

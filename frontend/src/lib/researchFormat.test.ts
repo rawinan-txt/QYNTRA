@@ -3,6 +3,7 @@ import type { OptimizeResult, SegmentMetrics } from '../api/types'
 import {
   comparisonRows,
   deltaTone,
+  foldBars,
   formatDelta,
   formatParams,
   formatRange,
@@ -97,5 +98,25 @@ describe('comparisonRows', () => {
   it('shows dashes when the test segment is absent (selected = null)', () => {
     const rows = Object.fromEntries(comparisonRows(seg(), seg(), null).map((r) => [r.key, r]))
     for (const row of Object.values(rows)) expect(row.cells[2]).toBe('—')
+  })
+})
+
+describe('foldBars', () => {
+  const f = (index: number, train: number | null, test: number | null, skipped = false) => ({
+    index,
+    skipped,
+    train_metrics: train === null ? null : { total_return_pct: train },
+    test_metrics: test === null ? null : { total_return_pct: test },
+  })
+  it('scales bars to the largest absolute return and keeps the sign in the value', () => {
+    const bars = foldBars([f(0, 10, -20), f(1, 5, 20)])
+    expect(bars[0]).toMatchObject({ train: 10, test: -20, trainWidth: 50, testWidth: 100 })
+    expect(bars[1]!.testWidth).toBe(100)
+  })
+  it('handles skipped folds and all-zero input', () => {
+    const bars = foldBars([f(0, null, null, true), f(1, 0, 0)])
+    expect(bars[0]).toMatchObject({ skipped: true, train: null, test: null, trainWidth: 0, testWidth: 0 })
+    expect(bars[1]!.testWidth).toBe(0)
+    expect(foldBars([])).toEqual([])
   })
 })

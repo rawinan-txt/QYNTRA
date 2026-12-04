@@ -1,10 +1,25 @@
 import type { SeriesMarker, UTCTimestamp } from 'lightweight-charts'
 import type { Candle, Trade } from '../api/types'
 import { EXIT_REASON_SHORT } from './backtestFormat'
+import { THEME } from './theme'
 
-export const MARKER_UP = '#26a69a'
-export const MARKER_DOWN = '#ef5350'
-export const MARKER_NEUTRAL = '#8a94a1'
+export const MARKER_UP = THEME.up
+export const MARKER_DOWN = THEME.down
+export const MARKER_NEUTRAL = THEME.muted
+
+/** Display-only marker filter: which of the trade markers are drawn. */
+export type MarkerFilter = 'all' | 'entries' | 'exits' | 'none'
+
+/** Filter markers by kind (ids are `entry-N` / `exit-N`). Pure; never changes the underlying trades. */
+export function filterMarkers(
+  markers: readonly SeriesMarker<UTCTimestamp>[],
+  filter: MarkerFilter,
+): SeriesMarker<UTCTimestamp>[] {
+  if (filter === 'all') return [...markers]
+  if (filter === 'none') return []
+  const prefix = filter === 'entries' ? 'entry-' : 'exit-'
+  return markers.filter((m) => (m.id ?? '').startsWith(prefix))
+}
 /** Marker size multipliers: entries are the primary event, exits secondary but still legible. */
 export const ENTRY_MARKER_SIZE = 1.4
 export const EXIT_MARKER_SIZE = 1

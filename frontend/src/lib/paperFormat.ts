@@ -22,9 +22,9 @@ export const STATUS_LABEL: Record<PaperStatus, string> = {
   blown: 'Blown',
 }
 
-export const STATUS_TONE: Record<PaperStatus, 'up' | 'muted' | 'down'> = {
+export const STATUS_TONE: Record<PaperStatus, 'up' | 'neutral' | 'down'> = {
   active: 'up',
-  finished: 'muted',
+  finished: 'neutral',
   blown: 'down',
 }
 

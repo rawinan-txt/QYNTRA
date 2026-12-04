@@ -63,3 +63,22 @@ export function buildSessionRequest(f: SessionForm): PaperCreateRequest {
     stop_out_level_pct: n(f.stopOut),
   }
 }
+
+/** Guided setup: which form fields each of the four steps owns (step 4 is the review and owns none). */
+export const WIZARD_STEPS = [
+  { id: 'when', title: 'Timeframe & start', keys: ['name', 'start'] },
+  { id: 'balance', title: 'Virtual balance', keys: ['balance'] },
+  { id: 'costs', title: 'Leverage & costs', keys: ['leverage', 'spread', 'slippage', 'commission', 'stopOut'] },
+  { id: 'review', title: 'Review & start', keys: [] },
+] as const
+
+/** Errors that belong to the given step (0-based). */
+export function stepErrors(errors: FormErrors, step: number): FormErrors {
+  const keys: readonly string[] = WIZARD_STEPS[step]?.keys ?? []
+  return Object.fromEntries(Object.entries(errors).filter(([k]) => keys.includes(k)))
+}
+
+/** Index of the first step that has an error, or -1 when the whole form is valid. */
+export function firstInvalidStep(errors: FormErrors): number {
+  return WIZARD_STEPS.findIndex((_, i) => Object.keys(stepErrors(errors, i)).length > 0)
+}

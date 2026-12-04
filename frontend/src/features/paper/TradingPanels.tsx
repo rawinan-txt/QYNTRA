@@ -46,16 +46,16 @@ export function ReplayControls({
           onClick={onStep}
           disabled={!canStepManually(replay, session)}
           title="Reveal the next candle"
-          className={`${btn} border-line text-text hover:border-gold/60`}
+          className={`${btn} border-line text-text hover:border-primary/60`}
         >
           Next candle
         </button>
         {replay.playing ? (
-          <button type="button" onClick={onPause} className={`${btn} border-gold/60 bg-gold/10 text-gold`}>
+          <button type="button" onClick={onPause} className={`${btn} border-primary bg-primary text-white hover:bg-primary-strong`}>
             Pause
           </button>
         ) : (
-          <button type="button" onClick={onPlay} disabled={!canPlay} className={`${btn} border-gold/60 text-gold hover:bg-gold/10`}>
+          <button type="button" onClick={onPlay} disabled={!canPlay} className={`${btn} border-primary bg-primary text-white hover:bg-primary-strong`}>
             Play
           </button>
         )}
@@ -77,7 +77,7 @@ export function ReplayControls({
         <div
           role="status"
           className={`flex items-center gap-2 rounded border px-2.5 py-1.5 text-[11px] leading-4 ${
-            replay.stop.kind === 'error' ? 'border-down/50 bg-down/10 text-text' : 'border-gold/40 bg-gold/5 text-gold'
+            replay.stop.kind === 'error' ? 'border-down/50 bg-down/10 text-text' : 'border-warn/40 bg-warn/10 text-warn'
           }`}
         >
           <span>{describeStop(replay.stop)}</span>
@@ -112,7 +112,7 @@ export function AccountPanel({ account, status }: { account: PaperAccount; statu
           key={w.text}
           role="alert"
           className={`rounded border px-3 py-1.5 text-[11px] leading-4 ${
-            w.level === 'danger' ? 'border-down/60 bg-down/15 font-medium text-down' : 'border-gold/40 bg-gold/10 text-gold'
+            w.level === 'danger' ? 'border-down/60 bg-down/15 font-medium text-down' : 'border-warn/40 bg-warn/10 text-warn'
           }`}
         >
           {w.text}
@@ -229,7 +229,7 @@ export function PendingOrders({ orders, onCancel }: { orders: readonly PaperOrde
       ) : (
         <ul className="flex flex-col gap-1.5">
           {orders.map((o) => (
-            <li key={o.id} className="flex flex-wrap items-center gap-2 rounded border border-gold/30 bg-gold/5 px-2.5 py-1.5 text-xs">
+            <li key={o.id} className="flex flex-wrap items-center gap-2 rounded border border-primary/30 bg-primary/5 px-2.5 py-1.5 text-xs">
               <Badge>pending</Badge>
               <span className="num text-text">
                 #{o.id} {o.type === 'close' ? `Close position #${o.position_id}` : `${o.side === 'buy' ? 'Buy' : 'Sell'} ${o.lots} lots`}
@@ -352,7 +352,7 @@ function PositionRow({
             type="button"
             onClick={() => void save()}
             disabled={bad}
-            className="mt-5 rounded border border-gold/60 px-2.5 py-1.5 text-gold hover:bg-gold/10 disabled:opacity-40"
+            className="mt-5 rounded border border-primary/60 px-2.5 py-1.5 text-primary hover:bg-primary/10 disabled:opacity-40"
           >
             Save
           </button>

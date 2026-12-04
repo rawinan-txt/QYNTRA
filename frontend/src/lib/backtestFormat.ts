@@ -77,6 +77,16 @@ export function buildMetricCards(m: BacktestMetrics): MetricCard[] {
   return cards
 }
 
+/** Headline metrics shown large; everything else is secondary. */
+export const HEADLINE_METRIC_KEYS = ['total_return', 'max_dd', 'sharpe', 'trades'] as const
+
+/** Split cards into the four headline metrics (fixed order) and the rest (original order). Display only. */
+export function splitMetricCards(cards: readonly MetricCard[]): { headline: MetricCard[]; secondary: MetricCard[] } {
+  const headline = HEADLINE_METRIC_KEYS.map((k) => cards.find((c) => c.key === k)).filter((c): c is MetricCard => !!c)
+  const secondary = cards.filter((c) => !(HEADLINE_METRIC_KEYS as readonly string[]).includes(c.key))
+  return { headline, secondary }
+}
+
 export const EXIT_REASON_LABEL: Record<ExitReason, string> = {
   signal: 'Signal',
   stop_loss: 'Stop loss',

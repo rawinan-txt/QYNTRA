@@ -8,6 +8,7 @@ import {
   type UTCTimestamp,
 } from 'lightweight-charts'
 import type { EquityXY } from '../../api/types'
+import { THEME } from '../../lib/theme'
 
 export interface LineSpec {
   label: string
@@ -27,18 +28,18 @@ function EquityLinesImpl({ series, ariaLabel }: { series: readonly LineSpec[]; a
     const chart = createChart(host, {
       autoSize: true,
       layout: {
-        background: { type: ColorType.Solid, color: '#0b0d10' },
-        textColor: '#8a94a1',
+        background: { type: ColorType.Solid, color: THEME.bg },
+        textColor: THEME.muted,
         fontFamily: 'ui-monospace, Consolas, monospace',
         fontSize: 11,
         attributionLogo: false,
       },
-      grid: { vertLines: { color: '#161b22' }, horzLines: { color: '#161b22' } },
-      rightPriceScale: { borderColor: '#232a33' },
-      timeScale: { borderColor: '#232a33', timeVisible: true, secondsVisible: false, minBarSpacing: 0.01 }, // fitContent must show every segment (thousands of points)
+      grid: { vertLines: { color: THEME.line }, horzLines: { color: THEME.line } },
+      rightPriceScale: { borderColor: THEME.line },
+      timeScale: { borderColor: THEME.line, timeVisible: true, secondsVisible: false, minBarSpacing: 0.01 }, // fitContent must show every segment (thousands of points)
       crosshair: {
-        vertLine: { color: '#5d6672', labelBackgroundColor: '#232a33' },
-        horzLine: { color: '#5d6672', labelBackgroundColor: '#232a33' },
+        vertLine: { color: THEME.faint, labelBackgroundColor: THEME.lineStrong },
+        horzLine: { color: THEME.faint, labelBackgroundColor: THEME.lineStrong },
       },
     })
     chartRef.current = chart

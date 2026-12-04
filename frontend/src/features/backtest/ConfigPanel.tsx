@@ -1,16 +1,12 @@
 import { useMemo, useState } from 'react'
 import type { ApiError } from '../../api/client'
-import { TIMEFRAMES, type StrategyInfo, type TradeDirection } from '../../api/types'
-import {
-  buildRequest,
-  defaultForm,
-  defaultParams,
-  validateForm,
-  type BacktestForm,
-} from '../../lib/backtestForm'
-import type { BacktestRequest } from '../../api/types'
+import { TIMEFRAMES, type BacktestRequest, type StrategyInfo } from '../../api/types'
+import { Button } from '../../components/ui/Button'
+import { Banner } from '../../components/ui/Banner'
+import { buildRequest, defaultForm, defaultParams, validateForm, type BacktestForm } from '../../lib/backtestForm'
 import { BaseFields } from './BaseFields'
-import { ErrorText, Field, NumberInput, SectionTitle, Select } from './formControls'
+import { Disclosure } from './Disclosure'
+import { DateInput, ErrorText, Field, NumberInput, SectionTitle, Select } from './formControls'
 
 interface Props {
   strategies: readonly StrategyInfo[]
@@ -20,11 +16,6 @@ interface Props {
   onCancel: () => void
 }
 
-const DIRECTIONS: { value: TradeDirection; label: string }[] = [
-  { value: 'both', label: 'Long & short' },
-  { value: 'long_only', label: 'Long only' },
-  { value: 'short_only', label: 'Short only' },
-]
 export function ConfigPanel({ strategies, running, error, onRun, onCancel }: Props) {
   const [form, setForm] = useState<BacktestForm>(() => defaultForm(strategies))
   const [submitted, setSubmitted] = useState(false)
@@ -32,18 +23,17 @@ export function ConfigPanel({ strategies, running, error, onRun, onCancel }: Pro
   const strategy = strategies.find((s) => s.id === form.strategyId)
   const errors = useMemo(() => validateForm(form, strategy), [form, strategy])
   const hasErrors = Object.keys(errors).length > 0
-  // Show errors once the user has tried to run, or for fields they have edited (all inputs are live-validated).
   const shown = (key: string) => errors[key]
+  // Advanced fields are collapsed by default, so an error there must be visible on the group header.
+  const advancedErrors = Object.keys(errors).filter(
+    (k) => !(k.startsWith('param.') || k === 'constraints' || k === 'start' || k === 'end'),
+  ).length
 
   const set = <K extends keyof BacktestForm>(key: K, value: BacktestForm[K]) =>
     setForm((f) => ({ ...f, [key]: value }))
 
   const pickStrategy = (id: string) =>
-    setForm((f) => ({
-      ...f,
-      strategyId: id,
-      params: defaultParams(strategies.find((s) => s.id === id)),
-    }))
+    setForm((f) => ({ ...f, strategyId: id, params: defaultParams(strategies.find((s) => s.id === id)) }))
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
@@ -53,101 +43,82 @@ export function ConfigPanel({ strategies, running, error, onRun, onCancel }: Pro
   }
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-4 p-3 text-xs" aria-label="Backtest configuration">
-      <section className="flex flex-col gap-2">
-        <SectionTitle>Strategy</SectionTitle>
-        <Select
-          label="Strategy"
-          value={form.strategyId}
-          onChange={pickStrategy}
-          options={strategies.map((s) => ({ value: s.id, label: s.name }))}
-        />
-        {strategy && <p className="text-[11px] leading-4 text-faint">{strategy.description}</p>}
-        <div className="grid grid-cols-2 gap-2">
-          {strategy?.params.map((p) => (
-            <Field key={p.name} label={p.label} error={shown(`param.${p.name}`)}>
-              <NumberInput
-                value={form.params[p.name] ?? ''}
-                onChange={(v) => set('params', { ...form.params, [p.name]: v })}
-                min={p.min}
-                max={p.max}
-                step={p.step}
-                invalid={!!shown(`param.${p.name}`)}
-                name={`param-${p.name}`}
-              />
-            </Field>
-          ))}
+    <form onSubmit={submit} noValidate className="flex min-h-full flex-col" aria-label="Backtest configuration">
+      <div className="flex flex-1 flex-col gap-4 p-3 text-xs">
+        <div>
+          <h2 className="text-[15px] font-semibold text-text">Backtest</h2>
+          <p className="text-[11px] leading-4 text-faint">Replays a strategy on stored historical candles. Nothing here is live.</p>
         </div>
-        <ErrorText>{shown('constraints')}</ErrorText>
-        {strategy && strategy.constraints.length > 0 && (
-          <p className="num text-[10px] text-faint">Constraints: {strategy.constraints.join('; ')}</p>
-        )}
-      </section>
 
-      <section className="flex flex-col gap-2">
-        <SectionTitle>Market &amp; period</SectionTitle>
-        <div className="grid grid-cols-2 gap-2">
+        <section className="flex flex-col gap-2.5" aria-label="Basic settings">
+          <SectionTitle>Basic</SectionTitle>
+          <Select
+            label="Strategy"
+            value={form.strategyId}
+            onChange={pickStrategy}
+            options={strategies.map((s) => ({ value: s.id, label: s.name }))}
+            hint={strategy?.description}
+          />
+          {strategy && strategy.params.length > 0 && (
+            <div className="grid grid-cols-2 gap-2">
+              {strategy.params.map((p) => (
+                <Field key={p.name} label={p.label} error={shown(`param.${p.name}`)}>
+                  <NumberInput
+                    value={form.params[p.name] ?? ''}
+                    onChange={(v) => set('params', { ...form.params, [p.name]: v })}
+                    min={p.min}
+                    max={p.max}
+                    step={p.step}
+                    invalid={!!shown(`param.${p.name}`)}
+                    name={`param-${p.name}`}
+                  />
+                </Field>
+              ))}
+            </div>
+          )}
+          <ErrorText>{shown('constraints')}</ErrorText>
+          {strategy && strategy.constraints.length > 0 && (
+            <p className="num text-[11px] text-faint">Constraints: {strategy.constraints.join('; ')}</p>
+          )}
           <Select
             label="Timeframe"
             value={form.timeframe}
             onChange={(v) => set('timeframe', v as BacktestForm['timeframe'])}
             options={TIMEFRAMES.map((t) => ({ value: t, label: t }))}
           />
-          <Select
-            label="Direction"
-            value={form.direction}
-            onChange={(v) => set('direction', v as TradeDirection)}
-            options={DIRECTIONS}
-          />
-          <Field label="Start (UTC)" error={shown('start')}>
-            <input
-              type="date"
-              value={form.start}
-              onChange={(e) => set('start', e.target.value)}
-              aria-invalid={!!shown('start')}
-              className="num w-full rounded border border-line bg-bg px-2 py-1.5 text-text"
-            />
-          </Field>
-          <Field label="End (UTC)" error={shown('end')}>
-            <input
-              type="date"
-              value={form.end}
-              onChange={(e) => set('end', e.target.value)}
-              aria-invalid={!!shown('end')}
-              className="num w-full rounded border border-line bg-bg px-2 py-1.5 text-text"
-            />
-          </Field>
-        </div>
-        <p className="text-[10px] text-faint">Leave dates empty to use the full stored history.</p>
-      </section>
+          <div className="grid grid-cols-2 gap-2">
+            <DateInput label="Start (UTC)" name="start" value={form.start} onChange={(v) => set('start', v)} error={shown('start')} />
+            <DateInput label="End (UTC)" name="end" value={form.end} onChange={(v) => set('end', v)} error={shown('end')} />
+          </div>
+          <p className="text-[11px] leading-4 text-faint">Leave the dates empty to use the full stored history.</p>
+        </section>
 
-      <BaseFields value={form} errors={errors} onChange={(patch) => setForm((f) => ({ ...f, ...patch }))} />
-
-      {error && (
-        <div role="alert" className="rounded border border-down/50 bg-down/10 p-2 text-[11px] leading-4 text-text">
-          <span className="num text-down">{error.code}</span> {error.message}
-        </div>
-      )}
-      {submitted && hasErrors && (
-        <p role="status" className="text-[11px] text-down">Fix the highlighted fields to run.</p>
-      )}
-
-      <div className="sticky bottom-0 -mx-3 flex gap-2 border-t border-line bg-surface px-3 py-2">
-        <button
-          type="submit"
-          disabled={running}
-          className="flex-1 rounded border border-gold/60 bg-gold/10 px-3 py-2 text-xs font-medium text-gold transition-colors hover:bg-gold/20 disabled:cursor-not-allowed disabled:opacity-40"
+        <Disclosure
+          title="Advanced"
+          summary={advancedErrors > 0 ? <span className="text-down">{advancedErrors} to fix</span> : 'Direction, capital, sizing, costs, SL/TP'}
+          reveal={submitted && advancedErrors > 0}
         >
-          {running ? 'Running…' : 'Run backtest'}
-        </button>
+          <BaseFields showDirection value={form} errors={errors} onChange={(patch) => setForm((f) => ({ ...f, ...patch }))} />
+        </Disclosure>
+
+        {error && (
+          <Banner tone="danger" title="Backtest failed">
+            <span className="num text-down">{error.code}</span> {error.message}
+          </Banner>
+        )}
+        {submitted && hasErrors && (
+          <p role="status" className="text-[11px] text-down">Fix the highlighted fields to run.</p>
+        )}
+      </div>
+
+      <div className="sticky bottom-0 flex gap-2 border-t border-line bg-surface px-3 py-2.5">
+        <Button type="submit" variant="primary" size="lg" block loading={running} disabled={running}>
+          {running ? 'Running backtest…' : 'Run backtest'}
+        </Button>
         {running && (
-          <button
-            type="button"
-            onClick={onCancel}
-            className="rounded border border-line px-3 py-2 text-xs text-muted transition-colors hover:text-text"
-          >
+          <Button size="lg" onClick={onCancel}>
             Cancel
-          </button>
+          </Button>
         )}
       </div>
     </form>

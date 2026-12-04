@@ -1,6 +1,7 @@
 import type { SeriesMarker, UTCTimestamp } from 'lightweight-charts'
 import type { Candle, PaperPosition, PaperTrade } from '../api/types'
 import { ENTRY_MARKER_SIZE, EXIT_MARKER_SIZE, exitShape, MARKER_DOWN, MARKER_NEUTRAL, MARKER_UP } from './chartMarkers'
+import { THEME } from './theme'
 
 const EXIT_TEXT: Record<PaperTrade['exit_reason'], string> = {
   manual: 'Exit',
@@ -68,7 +69,7 @@ export function positionPriceLines(positions: readonly PaperPosition[]): PriceLi
   const lines: PriceLineSpec[] = []
   for (const p of positions) {
     const tag = `#${p.id} ${p.side === 'long' ? 'Long' : 'Short'}`
-    lines.push({ key: `e-${p.id}`, price: p.entry_price, color: '#d4af37', title: `${tag} entry`, dashed: false })
+    lines.push({ key: `e-${p.id}`, price: p.entry_price, color: THEME.primary, title: `${tag} entry`, dashed: false })
     if (p.stop_loss !== null) lines.push({ key: `s-${p.id}`, price: p.stop_loss, color: MARKER_DOWN, title: `${tag} SL`, dashed: true })
     if (p.take_profit !== null) lines.push({ key: `t-${p.id}`, price: p.take_profit, color: MARKER_UP, title: `${tag} TP`, dashed: true })
   }

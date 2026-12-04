@@ -67,12 +67,12 @@ describe('aggregateHeatmap', () => {
 })
 
 describe('divergingColor', () => {
-  it('is neutral at 0, teal-ish for positive, red-ish for negative, clamped', () => {
-    expect(divergingColor(0, 1)).toBe('rgb(34, 42, 51)')
-    expect(divergingColor(1, 1)).toBe('rgb(38, 166, 154)')
-    expect(divergingColor(5, 1)).toBe('rgb(38, 166, 154)')
-    expect(divergingColor(-1, 1)).toBe('rgb(239, 83, 80)')
-    expect(divergingColor(1, 0)).toBe('rgb(34, 42, 51)')
+  it('is neutral at 0, green-ish for positive, red-ish for negative, clamped', () => {
+    expect(divergingColor(0, 1)).toBe('rgb(27, 38, 56)')
+    expect(divergingColor(1, 1)).toBe('rgb(34, 197, 94)')
+    expect(divergingColor(5, 1)).toBe('rgb(34, 197, 94)')
+    expect(divergingColor(-1, 1)).toBe('rgb(239, 68, 68)')
+    expect(divergingColor(1, 0)).toBe('rgb(27, 38, 56)')
   })
 })
 

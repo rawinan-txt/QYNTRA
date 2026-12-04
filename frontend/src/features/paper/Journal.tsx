@@ -6,12 +6,13 @@ import { formatPrice, formatUtc } from '../../lib/format'
 import { EXIT_LABEL, pnlTone } from '../../lib/paperFormat'
 import { EquityLines, type LineSpec } from '../research/EquityLines'
 import { Section, TONE_CLASS } from '../research/ui'
+import { THEME } from '../../lib/theme'
 
 export function PaperEquity({ points }: { points: readonly PaperEquityPoint[] }) {
   const series = useMemo<LineSpec[]>(
     () => [
-      { label: 'Equity', color: '#d4af37', points: points.map((p) => ({ t: p.t, equity: p.equity })) },
-      { label: 'Balance', color: '#5b9bd5', points: points.map((p) => ({ t: p.t, equity: p.balance })) },
+      { label: 'Equity', color: THEME.primary, points: points.map((p) => ({ t: p.t, equity: p.equity })) },
+      { label: 'Balance', color: THEME.series[3], points: points.map((p) => ({ t: p.t, equity: p.balance })) },
     ],
     [points],
   )
@@ -118,7 +119,7 @@ function TradeRow({ t, onSaveNotes }: { t: PaperTrade; onSaveNotes: (id: number,
             className="min-w-40 flex-1 resize-y rounded border border-line bg-bg px-1.5 py-1 text-[11px] text-text placeholder:text-faint"
           />
           {dirty && (
-            <button type="button" onClick={() => void save()} disabled={saving} className="rounded border border-gold/60 px-2 py-1 text-[11px] text-gold hover:bg-gold/10 disabled:opacity-40">
+            <button type="button" onClick={() => void save()} disabled={saving} className="rounded border border-primary/60 px-2 py-1 text-[11px] text-primary hover:bg-primary/10 disabled:opacity-40">
               {saving ? '…' : 'Save'}
             </button>
           )}
@@ -132,8 +133,8 @@ function TradeRow({ t, onSaveNotes }: { t: PaperTrade; onSaveNotes: (id: number,
 const EVENT_TONE: Partial<Record<PaperEvent['type'], string>> = {
   stop_out: 'text-down',
   session_blown: 'text-down',
-  margin_call: 'text-gold',
-  order_rejected: 'text-gold',
+  margin_call: 'text-warn',
+  order_rejected: 'text-warn',
 }
 
 export function EventsLog({ events }: { events: readonly PaperEvent[] }) {
