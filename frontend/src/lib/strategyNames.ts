@@ -8,5 +8,5 @@ export function strategyLabel(id: string, strategies?: readonly Pick<StrategyInf
   const hit = strategies?.find((s) => s.id === id)
   if (hit?.name) return hit.name
   const words = id.replace(/[_-]+/g, ' ').trim()
-  return words ? words[0].toUpperCase() + words.slice(1) : id
+  return words ? words.charAt(0).toUpperCase() + words.slice(1) : id
 }

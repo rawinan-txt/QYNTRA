@@ -34,3 +34,13 @@ export function resumableSession(sessions: readonly PaperSessionSummary[]): Pape
 export function isRunning(j: Pick<JobSummary, 'status'>): boolean {
   return j.status === 'queued' || j.status === 'running'
 }
+
+/** Earliest first candle and latest last candle across timeframes (ISO strings), or null when unknown. */
+export function coverageRange(d: DatasetInfo | null): { first: string; last: string } | null {
+  if (!d) return null
+  const cs = Object.values(d.timeframes).filter((c): c is NonNullable<typeof c> => !!c && !Number.isNaN(Date.parse(c.first)) && !Number.isNaN(Date.parse(c.last)))
+  if (cs.length === 0) return null
+  const first = cs.map((c) => c.first).reduce((a, b) => (Date.parse(b) < Date.parse(a) ? b : a))
+  const last = cs.map((c) => c.last).reduce((a, b) => (Date.parse(b) > Date.parse(a) ? b : a))
+  return { first, last }
+}

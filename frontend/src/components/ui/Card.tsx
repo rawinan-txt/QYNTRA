@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 
 interface CardProps {
   title?: ReactNode
@@ -14,6 +14,8 @@ interface CardProps {
   flush?: boolean
   children?: ReactNode
   'aria-label'?: string
+  /** Inline style, e.g. motion stagger from lib/motion.ts. */
+  style?: CSSProperties
 }
 
 /** Surface with an optional header. Subtle border, restrained shadow. */
