@@ -8,7 +8,7 @@ A personal quantitative research workbench for XAU/USD (gold). It ingests real h
 
 | Workspace | What it does |
 |-----------|--------------|
-| **Overview** | Data coverage and status (historical, not live), recent research, saved reports and paper sessions, with quick actions. Built only from existing endpoints. |
+| **Overview** | Landing workspace with an abstract, decorative WebGL visual (not market data), data coverage and status (historical, not live), quick-action cards, recent research and paper sessions. Built only from existing endpoints. |
 | **Terminal** | Candlestick chart (H1 / H4 / D1) from locally stored, validated Dukascopy BID data, with UTC crosshair legend and a data-provenance status bar. |
 | **Backtesting** | Run `ema_cross` or `rsi_reversion` with spread, slippage, commission, SL/TP, three sizing modes and a leverage cap. Equity and drawdown charts, full metrics, trade table and Buy/Sell markers on the chart. |
 | **Optimization & overfitting research** | Grid search over a chronological train / validation / test split. The selection is frozen before the holdout is evaluated once. Reports degradation, Spearman rank correlation, neighbour stability, percentage of profitable candidates, a regime warning and a buy-and-hold benchmark. |
@@ -97,7 +97,7 @@ Counts below are the single place to update after each phase.
 | Suite | Command | Tests |
 |-------|---------|-------|
 | Backend (pytest) | `cd backend && uv run pytest` | 184 |
-| Frontend (Vitest) | `cd frontend && npm test` | 217 |
+| Frontend (Vitest) | `cd frontend && npm test` | 274 |
 
 Also: `npm run lint` and `npm run build` in `frontend/`. Backend tests need no network and use small hand-written candle fixtures, never market data.
 
@@ -162,5 +162,5 @@ Possible next steps: fill the data gap after 2026-09-30 for a fresh holdout, per
 | [`docs/RESEARCH.md`](docs/RESEARCH.md) | Normative research rules |
 | [`docs/PAPER_TRADING.md`](docs/PAPER_TRADING.md) | Normative paper-trading rules |
 | [`docs/REPORTS.md`](docs/REPORTS.md) | Research report generation (print to PDF) |
-| [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md), [`docs/UX_AUDIT.md`](docs/UX_AUDIT.md) | Design tokens and components; UX audit |
+| [`docs/CINEMATIC_DESIGN.md`](docs/CINEMATIC_DESIGN.md), [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md), [`docs/UX_AUDIT.md`](docs/UX_AUDIT.md) | Visual and motion system, hero, performance budgets; components; UX audit |
 | [`ARCHITECTURE.md`](ARCHITECTURE.md), [`PROGRESS.md`](PROGRESS.md), [`NEXT_STEPS.md`](NEXT_STEPS.md), [`backend/README.md`](backend/README.md) | Architecture, history, follow-ups, backend notes |

@@ -27,6 +27,12 @@
 ## Upcoming milestones (toward 2026-12-08)
 1. Phase 5 done (2026-12-04): polish, research reports, portfolio docs. Remaining before 2026-12-08: optional data-gap retry, choose a licence, add the repo URL to the README.
 
+## Cinematic layer follow-ups
+1. Performance was measured on one machine (integrated AMD GPU, 60 Hz, headless Edge). Not tested: high-refresh displays, discrete or very old GPUs, Safari or Firefox.
+2. The hero needs `OffscreenCanvas` in a worker. Older browsers get the static SVG fallback rather than a main-thread renderer.
+3. A new optimization run was deliberately not part of QA, because every run re-evaluates the final holdout. Optimization views were verified on saved results.
+4. Still no DOM-level component tests. Motion and order-acknowledgement behaviour are covered by pure helpers plus browser checks.
+
 ## UX overhaul follow-ups
 1. No DOM-level component tests: the Vitest environment is `node`, and jsdom would be a new dependency. Dialog, drawer and tab behaviour is covered by pure helpers plus browser checks.
 2. The Overview's "recent jobs" list only knows jobs from the current server process (jobs live in memory). Saved results come from disk.

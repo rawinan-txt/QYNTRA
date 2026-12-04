@@ -1,4 +1,6 @@
-# GoldQuant Lab — Design System (Modern FinTech)
+# GoldQuant Lab — Design System
+
+> The palette below was updated by the Cinematic Balanced layer: see `docs/CINEMATIC_DESIGN.md` for current token values, contrast notes, the motion system and the Overview hero. Components and layout rules here still apply.
 
 The design system is built on the existing stack: Tailwind v4 `@theme` tokens in `frontend/src/index.css`, small React primitives in `frontend/src/components/ui`, and inline SVG icons. There is no UI framework, no external font, CDN or remote asset, and nothing paid.
 
@@ -17,8 +19,8 @@ Rules:
 - One meaning per colour. Primary never signals a warning, and up/down never decorate anything that isn't P&L or price direction.
 - Categorical chart series (train/validation/test, balance/equity) use `THEME.series` and never reuse up/down.
 - Type scale: 11 (caption) · 12 · 13 (body) · 15 (title) · 18 · 24 px. Numbers use the mono stack with tabular figures (`.num`).
-- Radius 4 / 6 / 10 px. Shadows: `card` (subtle) and `pop` (dialogs, drawer) only. No gradients, glass or glow.
-- Motion: short colour and opacity transitions only. Everything respects `prefers-reduced-motion`.
+- Radius 4 / 6 / 10 px. Shadows: `card`, `raise`, `pop`, `glow` (see CINEMATIC_DESIGN). Gradients only for the static background tint, the hairline accent and the hero. No glassmorphism.
+- Motion: the `.gq-*` utilities and `lib/motion.ts` (CINEMATIC_DESIGN §3). Everything respects `prefers-reduced-motion`.
 - Focus: a 2 px primary outline on `:focus-visible` for every interactive element.
 
 ## Components (`src/components/ui`)

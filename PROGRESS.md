@@ -86,3 +86,30 @@
   - Paper wizard → buy with SL/TP → step/play → navigate away and resume → Finish dialog (Escape closes) → finished banner → delete of the QA session.
   - The user's own session was opened read-only, never modified.
   - Zero console errors, zero HTTP errors, no candle beyond the cursor, zero `/ohlc` requests while Paper is visible (including Overview/Library/Research round-trips), no Terminal chart mounted with Paper, and no horizontal overflow at 375/768/1280/1920 px.
+
+## 2026-12-04 — Cinematic Balanced UX/UI layer (C1–C4)
+- **C1 foundation (`a88e7a3`, `941e955`):**
+  - obsidian / blue / cyan / violet tokens with measured contrast (solid fills `#2F6FEB` for white text; UI loss text `#F25B5B`);
+  - depth shadows and a static background tint;
+  - motion utilities (`.gq-page`, `.gq-reveal`, `.gq-wipe`, `.gq-draw`, `.gq-pop`, `.gq-interactive`, `.gq-collapse`) and `lib/motion.ts`, with reduced-motion parity;
+  - `docs/CINEMATIC_DESIGN.md` with baseline measurements and budgets;
+  - shared `strategyLabel` helper.
+- **C2 Overview (`92bf32b`):**
+  - "Market Intelligence Core": a decorative WebGL1 torus-knot particle field. No 3D engine. Labelled as an abstract visual, not market data.
+  - Rendered in a Web Worker on an `OffscreenCanvas` after measurement showed a 2.1 s UI-thread stall from cold context creation.
+  - Animates only when Overview is active, visible and on screen, and motion is allowed. SVG fallback; resources released on unmount.
+  - Overview rebuilt as a landing workspace: hero, quick-action cards, compact data status, recent research, paper sessions.
+- **C3 workspaces (`4e6283f`, Sonnet teammate with disjoint files, then Lead review):**
+  - Terminal: grouped toolbar, clearer legend, panel transitions.
+  - Research: validated presets that only prefill; Simple/Advanced over one result; split comparison; one-time equity reveal.
+  - Paper: grouped replay controls; distinct Buy/Sell; server-acknowledged order feedback.
+  - Library: human names, previews, warning explanations.
+  - Lead review fixed two issues:
+    - a stale "Pending" acknowledgement stayed visible after the order had filled; it is now tied to the replay cursor;
+    - the primary-button hover state was 3.2:1; it now darkens instead.
+- **C4 QA:**
+  - 184 backend and 274 frontend tests pass; lint and build are clean.
+  - Headless-Edge e2e covered: Overview actions; backtest and marker filter; Library search, Markdown, HTML and open; research presets (no API calls); Simple/Advanced with warnings in both; a walk-forward run (no holdout use); and Paper wizard, Buy, Sell, Close, Play/Pause, resume, Finish dialog and Delete on QA sessions only.
+  - Results: zero `/ohlc` requests while Paper is visible; no candle beyond the cursor; zero console errors; zero external requests; no overflow at 375/768/1280/1920; visible focus rings; zero running animations under reduced motion.
+  - Performance results are in `docs/CINEMATIC_DESIGN.md` §6.
+- The user's session "Session 2026-01-01" was not modified by this work. It was found already advanced and finished at 11:14 UTC through the user's own app, with no request from the test backend; the teammate confirmed it made no API calls.

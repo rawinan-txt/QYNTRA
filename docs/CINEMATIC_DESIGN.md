@@ -49,7 +49,7 @@ Rules:
 - No flashing, strobing or parallax.
 
 ## 4. Market Intelligence Core (Overview hero)
-An abstract, slowly rotating torus-knot particle field, rendered with raw WebGL1 in a small module (no Three.js: a full 3D engine would add roughly 150 kB gzip for one decorative object).
+An abstract, slowly rotating torus-knot particle field, rendered with raw WebGL1 in a small module running in a Web Worker on an `OffscreenCanvas` (no Three.js: a full 3D engine would add roughly 150 kB gzip for one decorative object).
 - It is decorative and labelled as such. It is `aria-hidden` with a visible "Abstract visual — not market data" caption. It is not driven by prices, and nothing in it implies a live feed or a prediction.
 - Lazy-loaded chunk imported only by Overview. No WebGL context exists in other workspaces.
 - The animation loop runs only when `shouldAnimate` holds: Overview active, document visible, canvas on screen (IntersectionObserver), motion allowed.
@@ -79,4 +79,19 @@ Budgets:
 - Main chunk growth ≤ 5 kB gzip; hero chunk ≤ 8 kB gzip.
 - Zero external requests; zero console errors.
 
-Results are recorded in `PROGRESS.md` at C4.
+## 6. Results (C4, final build)
+| Workspace | Ready (ms) | p50 / p95 frame (ms) | Frames > 25 ms | Long tasks (max ms) | Hero canvas |
+|---|---|---|---|---|---|
+| Overview (hero animating) | 940 | 16.7 / 16.8 | 2 of 235 (0.9 %) | 3 (66) | 1 |
+| Terminal | 1433 | 16.7 / 16.8 | 0 | 3 (98) | 0 |
+| Research | 674 | 16.7 / 16.8 | 0 | 1 (100) | 0 |
+| Paper | 598 | 16.7 / 16.8 | 0 | 0 | 0 |
+| Library | 522 | 16.7 / 16.8 | 0 | 2 (92) | 0 |
+
+- Overview, reduced motion: still frame, p95 16.9 ms. Overview with `--disable-gpu`: WebGL refuses the software path (`failIfMajorPerformanceCaveat`), the SVG fallback renders, p95 16.7 ms.
+- Ready times are single runs and vary by about ±150 ms between runs (Overview measured 486–940 ms across runs). All runs were within the budget.
+- An intermediate build created the WebGL context on the UI thread and caused a **2.1 s long task** (cold GPU-process start is ~630 ms for `getContext` alone). Moving rendering to a Web Worker with `OffscreenCanvas` removed it. Browsers without `OffscreenCanvas` get the static fallback.
+- Bundle: main chunk 282.4 kB (88.4 kB gzip), +2.8 kB gzip over baseline. Hero: 2.0 kB wrapper (1.0 kB gzip) plus 5.2 kB worker, loaded only on Overview. No new dependency.
+- Zero external network requests and zero console errors on every run.
+- Only one machine was measured (AMD Radeon integrated GPU, Windows, headless Edge, 60 Hz). Higher refresh rates and other GPUs were not tested.
+
