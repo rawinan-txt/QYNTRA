@@ -76,14 +76,14 @@ function SessionRow({ s, onOpen, onDelete }: { s: PaperSessionSummary; onOpen: (
     else setConfirm(false)
   }
   return (
-    <li className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-line bg-surface px-4 py-3 text-xs">
+    <li className="gq-reveal gq-interactive flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-line bg-surface px-4 py-3 text-xs hover:border-line-strong">
       <div className="min-w-0">
         <div className="flex items-center gap-2">
           <span className="truncate text-[13px] font-medium text-text">{name}</span>
           <Badge tone={STATUS_TONE[s.status]}>{STATUS_LABEL[s.status]}</Badge>
         </div>
         <div className="num mt-0.5 text-muted">
-          {s.config.timeframe} · at {formatUtc(s.cursor.t)} · {s.cursor.candles_replayed} candles
+          {s.config.timeframe} · historical replay at {formatUtc(s.cursor.t)} · {s.cursor.candles_replayed} candles
         </div>
       </div>
       <div className="num text-muted">

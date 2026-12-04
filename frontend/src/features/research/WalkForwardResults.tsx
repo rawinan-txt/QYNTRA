@@ -7,10 +7,12 @@ import { formatIsoUtc } from '../../lib/format'
 import { foldBars, formatParams, formatRange, formatScore } from '../../lib/researchFormat'
 import { THEME } from '../../lib/theme'
 import { Conclusions } from './Conclusions'
+import { EquityReveal, HeadlineSummary, type DetailView } from './ResultSummary'
 import { EquityLines, type LineSpec } from './EquityLines'
 import { Badge, Section, Stat, TONE_CLASS } from './ui'
 
-function WalkForwardResultsImpl({ result: r }: { result: WalkForwardResult }) {
+function WalkForwardResultsImpl({ result: r, resultId, detail }: { result: WalkForwardResult; resultId: string; detail: DetailView }) {
+  const advanced = detail === 'advanced'
   const a = r.aggregate
   const m = r.oos.metrics
   const series = useMemo<LineSpec[]>(
@@ -30,8 +32,14 @@ function WalkForwardResultsImpl({ result: r }: { result: WalkForwardResult }) {
   ]
   return (
     <div className="flex flex-col gap-6">
+      <HeadlineSummary result={r} />
       <Conclusions result={r} />
 
+      {m.stopped_out && (
+        <Banner tone="danger" title="Account stopped out">Equity reached zero in the stitched out-of-sample run.</Banner>
+      )}
+
+      {advanced && (
       <Section title="Aggregate (out-of-sample)">
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
           <Stat label="WF efficiency" value={formatRatio(a.walk_forward_efficiency)} hint="OOS annual / mean train annual" />
@@ -45,9 +53,6 @@ function WalkForwardResultsImpl({ result: r }: { result: WalkForwardResult }) {
           <Stat label="OOS trades" value={String(m.total_trades)} hint={`win ${formatPlainPct(m.win_rate_pct)}`} />
           <Stat label="OOS final equity" value={formatUsd(m.final_equity)} />
         </div>
-        {m.stopped_out && (
-          <Banner tone="danger" title="Account stopped out">Equity reached zero in the stitched out-of-sample run.</Banner>
-        )}
         <div className="num text-[11px] text-muted">
           {Object.entries(a.param_ranges).map(([k, v]) => (
             <span key={k} className="mr-4">
@@ -57,11 +62,12 @@ function WalkForwardResultsImpl({ result: r }: { result: WalkForwardResult }) {
           ))}
         </div>
       </Section>
+      )}
 
       <Section title="Stitched out-of-sample equity (test windows only)">
-        <div className="h-72 overflow-hidden rounded-lg border border-line">
+        <EquityReveal resultId={resultId}>
           <EquityLines series={series} ariaLabel="Stitched out-of-sample walk-forward equity (UTC)" />
-        </div>
+        </EquityReveal>
       </Section>
 
       <Section title="Fold results: train vs test return">
@@ -89,6 +95,8 @@ function WalkForwardResultsImpl({ result: r }: { result: WalkForwardResult }) {
         <p className="text-[11px] text-faint">Bar length is the absolute return relative to the largest fold return; the sign is shown in the numbers (train / test). {DASH} = fold skipped.</p>
       </Section>
 
+      {advanced && (
+      <>
       <Section title="Folds">
         <Table caption="Walk-forward folds (scrollable)" className="rounded-lg border border-line">
           <thead>
@@ -128,6 +136,8 @@ function WalkForwardResultsImpl({ result: r }: { result: WalkForwardResult }) {
           ))}
         </dl>
       </Section>
+      </>
+      )}
     </div>
   )
 }

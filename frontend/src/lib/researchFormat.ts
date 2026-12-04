@@ -1,4 +1,5 @@
-import type { OptimizeResult, SegmentMetrics, Window } from '../api/types'
+import type { OptimizeResult, ResearchResult, SegmentMetrics, Window } from '../api/types'
+import { THEME } from './theme'
 import { DASH, formatPlainPct, formatRatio, formatSignedPct, toneOf, type Tone } from './backtestFormat'
 import { formatIsoDate } from './format'
 
@@ -182,4 +183,60 @@ export function foldBars(
   const max = Math.max(0, ...rows.flatMap((r) => [Math.abs(r.train ?? 0), Math.abs(r.test ?? 0)]))
   const w = (v: number | null) => (v === null || max === 0 ? 0 : (Math.abs(v) / max) * 100)
   return rows.map((r) => ({ ...r, trainWidth: w(r.train), testWidth: w(r.test) }))
+}
+
+/** Train / validation / test identity: label, colour (categorical series, never up/down) and one-line meaning. */
+export const SEGMENTS = {
+  train: { label: 'In-sample (train)', color: THEME.series[0], note: 'Parameters were ranked on this segment, so it flatters the result.' },
+  validation: { label: 'Validation', color: THEME.series[1], note: 'Used to choose among the finalists.' },
+  test: { label: 'Out-of-sample (test)', color: THEME.series[2], note: 'Untouched until the choice was frozen. The honest number.' },
+} as const
+
+export interface HeadlineItem {
+  key: string
+  label: string
+  value: string
+  tone: Tone
+  hint?: string
+  /** Plain-language explanation for the Term tooltip when the glossary has no entry for the label. */
+  explain?: string
+}
+
+export interface Headline {
+  title: string
+  items: HeadlineItem[]
+}
+
+/** Headline summary shown above the conclusions in both Simple and Advanced views. Display only; nothing is computed beyond formatting. */
+export function researchHeadline(result: ResearchResult): Headline {
+  if (result.kind === 'optimize') {
+    const sel = result.selected
+    const test = result.comparison.test
+    if (!sel) {
+      return {
+        title: 'No configuration was selected; the test segment was not evaluated.',
+        items: [{ key: 'trials', label: 'Trials', value: String(result.stability.n_trials), tone: 'neutral', explain: 'Number of valid parameter sets tried.' }],
+      }
+    }
+    return {
+      title: `Selected ${formatParams(sel.params)}`,
+      items: [
+        { key: 'test_return', label: 'Test return', value: test ? formatSignedPct(test.total_return_pct) : DASH, tone: test ? toneOf(test.total_return_pct) : 'neutral', hint: 'Out-of-sample, frozen choice', explain: 'Total return of the chosen parameters on the untouched test segment, evaluated once after the choice was frozen. Historical, not a forecast.' },
+        { key: 'test_sharpe', label: 'Test Sharpe', value: test ? formatRatio(test.sharpe_ratio) : DASH, tone: test ? toneOf(test.sharpe_ratio) : 'neutral', hint: `Train ${formatRatio(result.comparison.train.sharpe_ratio)}`, explain: 'Sharpe ratio on the test segment (return per unit of volatility). Compare it with the train Sharpe: a large drop signals overfitting.' },
+        { key: 'retention', label: 'Sharpe retention', value: result.degradation.sharpe_retention_test === null ? DASH : result.degradation.sharpe_retention_test.toFixed(2), tone: 'neutral', hint: 'Test / train; near 1 is better', explain: 'Test Sharpe divided by train Sharpe: how much of the in-sample result survived on unseen data. Undefined when the train Sharpe is not positive.' },
+        { key: 'trials', label: 'Trials', value: String(result.stability.n_trials), tone: 'neutral', hint: `Train rank #${sel.train_rank}`, explain: 'Number of valid parameter sets tried. The best of many trials is biased upward, so more trials raises the chance that a good in-sample score is luck.' },
+      ],
+    }
+  }
+  const a = result.aggregate
+  const m = result.oos.metrics
+  return {
+    title: `Walk-forward, ${a.total_folds} folds, out-of-sample`,
+    items: [
+      { key: 'oos_return', label: 'OOS return', value: formatSignedPct(m.total_return_pct), tone: toneOf(m.total_return_pct), hint: 'Stitched test windows' },
+      { key: 'oos_sharpe', label: 'OOS Sharpe', value: formatRatio(m.sharpe_ratio), tone: toneOf(m.sharpe_ratio), hint: `Mean train ${formatRatio(a.mean_train_sharpe)}` },
+      { key: 'efficiency', label: 'WF efficiency', value: formatRatio(a.walk_forward_efficiency), tone: 'neutral', hint: 'OOS annual / mean train annual' },
+      { key: 'folds', label: 'Profitable folds', value: `${a.profitable_folds} / ${a.total_folds}`, tone: 'neutral', hint: `${a.distinct_param_sets} distinct param sets` },
+    ],
+  }
 }

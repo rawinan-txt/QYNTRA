@@ -110,7 +110,21 @@ export function SessionWizard({ onCreate, onOpen, onCancel }: Props) {
         ))}
       </ol>
 
-      <div className="flex max-w-xl flex-col gap-3 text-xs" aria-live="polite">
+      <div
+        role="progressbar"
+        aria-label="Setup progress"
+        aria-valuemin={1}
+        aria-valuemax={WIZARD_STEPS.length}
+        aria-valuenow={step + 1}
+        className="h-1 overflow-hidden rounded-full bg-line"
+      >
+        <div
+          className="h-full rounded-full bg-primary transition-[width] duration-[var(--dur-panel)] ease-out motion-reduce:transition-none"
+          style={{ width: `${((step + 1) / WIZARD_STEPS.length) * 100}%` }}
+        />
+      </div>
+
+      <div key={step} className="gq-reveal flex max-w-xl flex-col gap-3 text-xs" aria-live="polite">
         {step === 0 && (
           <>
             <h3 className="text-[13px] font-semibold text-text">Step 1. Timeframe and historical start date</h3>

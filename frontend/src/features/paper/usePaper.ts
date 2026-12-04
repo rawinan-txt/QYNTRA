@@ -5,6 +5,7 @@ import type {
   PaperCreateRequest,
   PaperEquityPoint,
   PaperEvent,
+  PaperOrder,
   PaperOrderRequest,
   PaperSession,
   PaperSessionSummary,
@@ -69,6 +70,12 @@ export function usePaperSessions() {
     }
   }, [])
   return { state, refresh, create, remove }
+}
+
+/** Result of an order request: the backend's order object when it answered, otherwise the refusal. */
+export interface OrderOutcome {
+  error: ApiError | null
+  order: PaperOrder | null
 }
 
 export interface SessionData {
@@ -228,7 +235,19 @@ export function usePaperSession(id: string) {
     [refreshDerived],
   )
 
-  const placeOrder = useCallback((req: PaperOrderRequest) => mutate(() => paperApi.placeOrder(id, req)), [id, mutate])
+  // The order object from the server response is returned so the ticket can acknowledge exactly what the backend reported.
+  const placeOrder = useCallback(
+    async (req: PaperOrderRequest): Promise<OrderOutcome> => {
+      const box: { order: PaperOrder | null } = { order: null }
+      const error = await mutate(async () => {
+        const r = await paperApi.placeOrder(id, req)
+        box.order = r.order
+        return r
+      })
+      return { error, order: error ? null : box.order }
+    },
+    [id, mutate],
+  )
   const cancelOrder = useCallback((oid: number) => mutate(() => paperApi.cancelOrder(id, oid)), [id, mutate])
   const closePosition = useCallback((pid: number) => mutate(() => paperApi.closePosition(id, pid)), [id, mutate])
   const modifyPosition = useCallback(

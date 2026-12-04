@@ -13,6 +13,7 @@ import { Banner } from '../../components/ui/Banner'
 import { Button } from '../../components/ui/Button'
 import type { BaseForm } from '../../lib/backtestForm'
 import { defaultGridInputs } from '../../lib/researchGrid'
+import { applyPreset, RESEARCH_PRESETS } from '../../lib/researchPresets'
 import { buildResearchRequest, defaultResearchForm, validateResearch, type ResearchForm } from '../../lib/researchForm'
 import { BaseFields } from '../backtest/BaseFields'
 import { Disclosure } from '../backtest/Disclosure'
@@ -34,6 +35,7 @@ const isBasicError = (k: string) => k === 'start' || k === 'end' || k === 'limit
 export function ResearchConfigPanel({ config, strategies, disabled, onRun, initialKind }: Props) {
   const [form, setForm] = useState<ResearchForm>(() => ({ ...defaultResearchForm(config, strategies), ...(initialKind ? { kind: initialKind } : {}) }))
   const [submitted, setSubmitted] = useState(false)
+  const [presetNote, setPresetNote] = useState<{ tone: 'ok' | 'fail'; text: string; nonce: number } | null>(null)
   const strategy = strategies.find((s) => s.id === form.strategyId)
   const v = useMemo(() => validateResearch(form, strategy, config), [form, strategy, config])
   const hasErrors = Object.keys(v.errors).length > 0
@@ -53,6 +55,23 @@ export function ResearchConfigPanel({ config, strategies, disabled, onRun, initi
   const evals =
     v.valid === null || hasErrors ? null : form.kind === 'optimize' ? v.valid * 2 : v.valid * (Number(form.folds) || 0)
 
+  // Presets only prefill the form (kind, strategy, timeframe, grid); nothing runs until the user presses Run.
+  const presetAvailability = useMemo(
+    () => RESEARCH_PRESETS.map((p) => ({ p, res: applyPreset(p, form, strategies, config) })),
+    [form, strategies, config],
+  )
+  const choosePreset = (id: string) => {
+    const hit = presetAvailability.find((x) => x.p.id === id)
+    if (!hit) return
+    if (hit.res.ok) {
+      setForm(hit.res.form)
+      setSubmitted(false)
+      setPresetNote({ tone: 'ok', text: `Prefilled "${hit.p.label}" (${hit.res.strategyName}). Review the ranges, then press Run.`, nonce: (presetNote?.nonce ?? 0) + 1 })
+    } else {
+      setPresetNote({ tone: 'fail', text: hit.res.reason, nonce: (presetNote?.nonce ?? 0) + 1 })
+    }
+  }
+
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
     setSubmitted(true)
@@ -67,6 +86,36 @@ export function ResearchConfigPanel({ config, strategies, disabled, onRun, initi
           <h2 className="text-[15px] font-semibold text-text">Experiment setup</h2>
           <p className="text-[11px] leading-4 text-faint">Step 1 of the workflow. Runs locally on stored historical data.</p>
         </div>
+
+        <section className="flex flex-col gap-2" aria-label="Quick start presets">
+          <SectionTitle>Quick start</SectionTitle>
+          <div className="flex flex-col gap-1.5">
+            {presetAvailability.map(({ p, res }) => {
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  disabled={disabled || !res.ok}
+                  onClick={() => choosePreset(p.id)}
+                  title={res.ok ? undefined : res.reason}
+                  className="gq-interactive rounded-md border border-line bg-bg/40 px-2.5 py-2 text-left hover:border-primary/60 focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <span className="flex items-center justify-between gap-2 text-xs font-medium text-text">
+                    {p.label}
+                    <span className="text-[10px] font-normal uppercase tracking-wider text-faint">{p.kind === 'optimize' ? 'Optimize' : 'Walk-forward'}</span>
+                  </span>
+                  <span className="mt-0.5 block text-[11px] leading-4 text-muted">{res.ok ? p.summary : res.reason}</span>
+                </button>
+              )
+            })}
+          </div>
+          {presetNote && (
+            <p key={presetNote.nonce} role="status" className={`gq-reveal text-[11px] leading-4 ${presetNote.tone === 'ok' ? 'text-muted' : 'text-warn'}`}>
+              {presetNote.text}
+            </p>
+          )}
+          <p className="text-[11px] leading-4 text-faint">Presets only fill the form below. They do not run anything.</p>
+        </section>
 
         <section className="flex flex-col gap-2.5" aria-label="Basic settings">
           <SectionTitle>Basic</SectionTitle>

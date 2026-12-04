@@ -80,3 +80,31 @@ export function pnlTone(v: number | null | undefined): Tone {
   if (v === null || v === undefined || v === 0) return 'neutral'
   return v > 0 ? 'up' : 'down'
 }
+
+export interface MarginState {
+  /** Text label so the state never relies on colour alone. */
+  label: string
+  tone: 'neutral' | 'warn' | 'down'
+}
+
+/** Margin-level headline state for the account panel. Display only; the thresholds come from the backend flags. */
+export function marginState(account: Pick<PaperAccount, 'margin_call' | 'margin_level_pct'>, status: PaperStatus): MarginState {
+  if (status === 'blown') return { label: 'Stopped out', tone: 'down' }
+  if (account.margin_call) return { label: 'Margin call', tone: 'warn' }
+  if (account.margin_level_pct === null) return { label: 'No open positions', tone: 'neutral' }
+  return { label: 'Within limits', tone: 'neutral' }
+}
+
+export type JournalFilter = 'all' | 'wins' | 'losses'
+export type JournalOrder = 'newest' | 'oldest'
+
+/** Journal rows: filter by outcome, then order by exit time (ties by id). Pure; never mutates the input. */
+export function journalRows<T extends { id: number; exit_t: number; net_pnl: number }>(
+  trades: readonly T[],
+  filter: JournalFilter,
+  order: JournalOrder,
+): T[] {
+  const keep = (t: T) => (filter === 'wins' ? t.net_pnl > 0 : filter === 'losses' ? t.net_pnl < 0 : true)
+  const dir = order === 'newest' ? -1 : 1
+  return trades.filter(keep).sort((a, b) => dir * (a.exit_t - b.exit_t || a.id - b.id))
+}

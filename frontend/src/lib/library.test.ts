@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ReportSummary } from '../api/types'
-import { DEFAULT_FILTERS, facetsOf, filterReports, isFiltered, matchesQuery, sortReports } from './library'
+import { activeFilters, DEFAULT_FILTERS, facetsOf, filterReports, isFiltered, librarySummary, matchesQuery, sortReports, withoutFilter } from './library'
 
 const head = { params: null, test_sharpe: null, test_return_pct: null, holdout_reuse_count: null, profitable_folds: null, total_folds: null, mean_test_sharpe: null }
 // Synthetic metadata for tests only.
@@ -35,5 +35,25 @@ describe('library filtering', () => {
     expect(facetsOf([A, B, C])).toEqual({ strategies: ['rsi_revert', 'sma_cross'], timeframes: ['H1', 'H4'], kinds: ['optimize', 'walk_forward'] })
     expect(isFiltered(DEFAULT_FILTERS)).toBe(false)
     expect(isFiltered({ ...DEFAULT_FILTERS, query: 'x' })).toBe(true)
+  })
+})
+
+describe('librarySummary / activeFilters', () => {
+  it('counts saved results by kind, warnings and strategy', () => {
+    const W = mk('w4', { warnings: 2 })
+    expect(librarySummary([A, B, C, W])).toEqual({ total: 4, optimize: 3, walkForward: 1, withWarnings: 1, strategies: 2 })
+    expect(librarySummary([])).toEqual({ total: 0, optimize: 0, walkForward: 0, withWarnings: 0, strategies: 0 })
+  })
+  it('lists active filters as chips and removes one at a time', () => {
+    const f = { ...DEFAULT_FILTERS, query: ' ema ', kind: 'walk_forward' as const, strategy: 'sma_cross' }
+    const chips = activeFilters(f, (id) => (id === 'sma_cross' ? 'SMA Crossover' : id))
+    expect(chips).toEqual([
+      { key: 'query', label: 'Search: ema' },
+      { key: 'kind', label: 'Kind: Walk-forward' },
+      { key: 'strategy', label: 'Strategy: SMA Crossover' },
+    ])
+    expect(activeFilters(DEFAULT_FILTERS)).toEqual([])
+    expect(withoutFilter(f, 'kind').kind).toBe('all')
+    expect(withoutFilter(f, 'kind').query).toBe(' ema ')
   })
 })

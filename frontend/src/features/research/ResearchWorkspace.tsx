@@ -12,6 +12,7 @@ import { workflowStates } from '../../lib/researchWorkflow'
 import { JobProgress } from './JobProgress'
 import { OptimizeResults } from './OptimizeResults'
 import { ResearchConfigPanel } from './ResearchConfigPanel'
+import { DetailToggle, type DetailView } from './ResultSummary'
 import { Section } from './ui'
 import { useResearchJob, useResearchSetup } from './useResearch'
 import { Workflow } from './Workflow'
@@ -63,6 +64,7 @@ export function ResearchWorkspace({ active, intent, onIntentHandled }: Workspace
 
   const steps = useMemo(() => workflowStates({ running, job }), [running, job])
   const completed = job?.status === 'completed' && job.result ? job : null
+  const [detail, setDetail] = useState<DetailView>('simple')
 
   return (
     <div className={`${active ? 'flex' : 'hidden'} min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden`}>
@@ -129,18 +131,21 @@ export function ResearchWorkspace({ active, intent, onIntentHandled }: Workspace
           {job && <Outcome job={job} />}
 
           {completed && completed.result && (
-            <>
+            <div key={completed.id} className="flex flex-col gap-4">
               <ExportBar job={completed} onClear={jobs.reset} />
+              <DetailToggle value={detail} onChange={setDetail} />
               {completed.result.kind === 'optimize' ? (
                 <OptimizeResults
                   result={completed.result}
+                  resultId={completed.id}
+                  detail={detail}
                   objectiveLabel={
                     (setup.state.status === 'ready' && setup.state.config.objectives.find((o) => o.id === completed.result?.objective)?.label) ||
                     completed.result.objective
                   }
                 />
               ) : (
-                <WalkForwardResults result={completed.result} />
+                <WalkForwardResults result={completed.result} resultId={completed.id} detail={detail} />
               )}
               <Section title="Assumptions & limitations">
                 <ul className="list-disc space-y-1 pl-5 text-xs leading-5 text-muted">
@@ -152,7 +157,7 @@ export function ResearchWorkspace({ active, intent, onIntentHandled }: Workspace
                   ))}
                 </ul>
               </Section>
-            </>
+            </div>
           )}
         </div>
       </section>

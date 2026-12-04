@@ -3,7 +3,8 @@ import type { ApiError } from '../../api/client'
 import type { PaperEquityPoint, PaperEvent, PaperTrade } from '../../api/types'
 import { formatSignedUsd, formatUsd } from '../../lib/backtestFormat'
 import { formatPrice, formatUtc } from '../../lib/format'
-import { EXIT_LABEL, pnlTone } from '../../lib/paperFormat'
+import { EXIT_LABEL, journalRows, pnlTone, type JournalFilter, type JournalOrder } from '../../lib/paperFormat'
+import { SegmentedControl } from '../../components/ui/Tabs'
 import { EquityLines, type LineSpec } from '../research/EquityLines'
 import { Section, TONE_CLASS } from '../research/ui'
 import { THEME } from '../../lib/theme'
@@ -39,18 +40,54 @@ export function Journal({
   trades: readonly PaperTrade[]
   onSaveNotes: (id: number, notes: string) => Promise<ApiError | null>
 }) {
-  const rows = useMemo(() => [...trades].sort((a, b) => b.exit_t - a.exit_t || b.id - a.id), [trades])
+  const [filter, setFilter] = useState<JournalFilter>('all')
+  const [order, setOrder] = useState<JournalOrder>('newest')
+  const rows = useMemo(() => journalRows(trades, filter, order), [trades, filter, order])
   const [showAll, setShowAll] = useState(false)
   const shown = showAll ? rows : rows.slice(0, JOURNAL_PAGE)
   return (
     <Section title={`Closed trades / journal (${trades.length})`}>
-      {rows.length === 0 ? (
+      {trades.length > 0 && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <SegmentedControl
+            aria-label="Filter trades"
+            size="sm"
+            value={filter}
+            onChange={(v) => {
+              setFilter(v)
+              setShowAll(false)
+            }}
+            items={[
+              { id: 'all', label: 'All' },
+              { id: 'wins', label: 'Winners' },
+              { id: 'losses', label: 'Losers' },
+            ]}
+          />
+          <SegmentedControl
+            aria-label="Order trades by exit time"
+            size="sm"
+            value={order}
+            onChange={setOrder}
+            items={[
+              { id: 'newest', label: 'Newest first' },
+              { id: 'oldest', label: 'Oldest first' },
+            ]}
+          />
+          <span className="num text-[11px] text-muted" aria-live="polite">
+            {rows.length} of {trades.length} trades
+          </span>
+        </div>
+      )}
+      {trades.length === 0 ? (
         <p className="rounded border border-line bg-surface p-3 text-xs text-muted">
           No closed trades yet. Place an order, reveal candles and close the position to build your journal.
         </p>
+      ) : rows.length === 0 ? (
+        <p className="rounded border border-line bg-surface p-3 text-xs text-muted">No trades match this filter.</p>
       ) : (
         <div className="max-h-96 overflow-auto rounded border border-line">
           <table className="w-full min-w-200 border-collapse text-xs">
+            <caption className="sr-only">Closed paper trades with journal notes</caption>
             <thead className="sticky top-0 z-10 bg-surface-2 text-left text-[10px] uppercase tracking-wider text-faint">
               <tr>
                 {['#', 'Side', 'Entry (UTC)', 'Exit (UTC)', 'Entry', 'Exit', 'Lots', 'Reason', 'Costs', 'Net P&L', 'Notes'].map((h, i) => (

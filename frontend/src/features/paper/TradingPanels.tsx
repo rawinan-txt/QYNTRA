@@ -10,10 +10,15 @@ import {
   validateOrder,
   type OrderForm,
 } from '../../lib/paperOrder'
-import { accountWarnings, formatMarginLevel, pnlTone } from '../../lib/paperFormat'
+import { errorFeedback, feedbackRole, orderFeedback, type OrderFeedback } from '../../lib/paperFeedback'
+import { accountWarnings, formatMarginLevel, marginState, pnlTone } from '../../lib/paperFormat'
 import { SPEEDS, canStepManually, describeStop, type ReplayState, type Speed } from '../../lib/paperReplay'
 import { Field, NumberInput } from '../backtest/formControls'
-import { Badge, Section, Segmented, Stat, TONE_CLASS } from '../research/ui'
+import { Badge, Section, Segmented, TONE_CLASS } from '../research/ui'
+import { Icon } from '../../components/ui/Icon'
+import { Stat as UiStat } from '../../components/ui/Stat'
+import { Term } from '../../components/ui/Term'
+import type { OrderOutcome } from './usePaper'
 
 export function ReplayControls({
   session,
@@ -37,46 +42,68 @@ export function ReplayControls({
   const active = session.status === 'active'
   const canPlay = active && session.cursor.has_next
   const btn =
-    'rounded border px-3 py-1.5 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-40'
+    'inline-flex min-h-9 items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-40'
+  const label = 'text-[10px] font-medium uppercase tracking-wider text-faint'
   return (
-    <div className="flex flex-col gap-2 border-t border-line bg-surface px-3 py-2">
-      <div className="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          onClick={onStep}
-          disabled={!canStepManually(replay, session)}
-          title="Reveal the next candle"
-          className={`${btn} border-line text-text hover:border-primary/60`}
-        >
-          Next candle
-        </button>
-        {replay.playing ? (
-          <button type="button" onClick={onPause} className={`${btn} border-primary bg-primary text-white hover:bg-primary-strong`}>
-            Pause
+    <div className="flex flex-col gap-2 border-t border-line bg-surface px-3 py-2.5">
+      <div role="group" aria-label="Replay controls" className="flex flex-wrap items-stretch gap-x-4 gap-y-2.5">
+        <div className="flex flex-col gap-1">
+          <span className={label}>Step</span>
+          <button
+            type="button"
+            onClick={onStep}
+            disabled={!canStepManually(replay, session)}
+            title="Reveal the next candle"
+            className={`${btn} border-line-strong bg-bg text-text hover:border-primary/60`}
+          >
+            <Icon name="chevron-right" size={14} />
+            Next candle
           </button>
-        ) : (
-          <button type="button" onClick={onPlay} disabled={!canPlay} className={`${btn} border-primary bg-primary text-white hover:bg-primary-strong`}>
-            Play
-          </button>
-        )}
-        <Segmented
-          label="Speed (candles per second)"
-          value={String(replay.speed) as `${Speed}`}
-          onChange={(v) => onSpeed(Number(v) as Speed)}
-          options={SPEEDS.map((s) => ({ value: String(s) as `${Speed}`, label: `${s}×` }))}
-        />
-        <label className="flex items-center gap-1.5 text-[11px] text-muted">
-          <input type="checkbox" checked={replay.autoPause} onChange={(e) => onAutoPause(e.target.checked)} />
-          Auto-pause on SL/TP/stop-out
-        </label>
-        <span className="num ml-auto text-[11px] text-muted" aria-live="polite">
-          {replay.inFlight ? 'advancing…' : ''}
-        </span>
+        </div>
+        <div className="flex flex-col gap-1">
+          <span className={label}>Replay</span>
+          {replay.playing ? (
+            <button type="button" onClick={onPause} aria-pressed className={`${btn} border-primary bg-primary-strong text-white hover:bg-primary-strong/90`}>
+              <span aria-hidden="true" className="flex gap-0.5">
+                <span className="h-3 w-1 rounded-sm bg-white" />
+                <span className="h-3 w-1 rounded-sm bg-white" />
+              </span>
+              Pause
+            </button>
+          ) : (
+            <button type="button" onClick={onPlay} disabled={!canPlay} className={`${btn} border-primary bg-primary-strong text-white hover:bg-primary-strong/90`}>
+              <span aria-hidden="true" className="inline-block size-0 border-y-[6px] border-l-[10px] border-y-transparent border-l-white" />
+              Play
+            </button>
+          )}
+        </div>
+        <div className="flex flex-col gap-1">
+          <span className={label}>Speed</span>
+          <Segmented
+            label="Speed (candles per second)"
+            value={String(replay.speed) as `${Speed}`}
+            onChange={(v) => onSpeed(Number(v) as Speed)}
+            options={SPEEDS.map((s) => ({ value: String(s) as `${Speed}`, label: `${s}×` }))}
+          />
+        </div>
+        <div className="flex flex-col gap-1">
+          <span className={label}>Safety</span>
+          <label className="flex min-h-9 items-center gap-2 text-xs text-muted">
+            <input type="checkbox" className="size-4 accent-[var(--color-primary-strong)]" checked={replay.autoPause} onChange={(e) => onAutoPause(e.target.checked)} />
+            Auto-pause on SL / TP / stop-out
+          </label>
+        </div>
+        <div className="num ml-auto flex flex-col justify-end text-right text-[11px] text-muted" aria-live="polite">
+          <span className={label}>Position</span>
+          <span>
+            {replay.inFlight ? 'advancing…' : replay.playing ? 'playing' : 'paused'} · {session.cursor.candles_replayed} candles
+          </span>
+        </div>
       </div>
       {replay.stop && (
         <div
           role="status"
-          className={`flex items-center gap-2 rounded border px-2.5 py-1.5 text-[11px] leading-4 ${
+          className={`gq-reveal flex items-center gap-2 rounded border px-2.5 py-1.5 text-[11px] leading-4 ${
             replay.stop.kind === 'error' ? 'border-down/50 bg-down/10 text-text' : 'border-warn/40 bg-warn/10 text-warn'
           }`}
         >
@@ -92,21 +119,37 @@ export function ReplayControls({
 
 export function AccountPanel({ account, status }: { account: PaperAccount; status: PaperSession['status'] }) {
   const warnings = accountWarnings(account, status)
+  const margin = marginState(account, status)
+  const marginTone = margin.tone === 'down' ? 'text-down' : margin.tone === 'warn' ? 'text-warn' : 'text-text'
   return (
     <Section title="Account (simulated)">
-      <div className="grid grid-cols-2 gap-2">
-        <Stat label="Balance" value={formatUsd(account.balance)} />
-        <Stat label="Equity" value={formatUsd(account.equity)} />
-        <Stat label="Floating P&L" value={formatSignedUsd(account.floating_pnl)} tone={pnlTone(account.floating_pnl)} />
-        <Stat label="Realized P&L" value={formatSignedUsd(account.realized_pnl)} tone={pnlTone(account.realized_pnl)} />
-        <Stat label="Used margin" value={formatUsd(account.used_margin)} />
-        <Stat label="Free margin" value={formatUsd(account.free_margin)} />
-        <Stat
-          label="Margin level"
-          value={formatMarginLevel(account.margin_level_pct)}
-          tone={account.margin_call ? 'down' : 'neutral'}
-        />
+      <div className="grid grid-cols-2 gap-2" aria-label="Key account metrics">
+        <div className="rounded-lg border border-line bg-bg px-3 py-2.5">
+          <div className="text-[11px] uppercase tracking-wider text-muted"><Term label="Equity" /></div>
+          <div className="num mt-0.5 text-xl font-semibold text-text">{formatUsd(account.equity)}</div>
+          <div className="num text-[11px] text-faint">Balance {formatUsd(account.balance)}</div>
+        </div>
+        <div className={`rounded-lg border px-3 py-2.5 ${margin.tone === 'neutral' ? 'border-line bg-bg' : margin.tone === 'warn' ? 'border-warn/60 bg-warn/10' : 'border-down/60 bg-down/10'}`}>
+          <div className="text-[11px] uppercase tracking-wider text-muted"><Term label="Margin level" /></div>
+          <div className={`num mt-0.5 text-xl font-semibold ${marginTone}`}>{formatMarginLevel(account.margin_level_pct)}</div>
+          <div className={`text-[11px] font-medium ${margin.tone === 'neutral' ? 'text-faint' : marginTone}`}>{margin.label}</div>
+        </div>
       </div>
+      <dl className="grid grid-cols-2 gap-x-3 gap-y-2 text-xs" aria-label="Other account metrics">
+        {(
+          [
+            ['Floating P&L', formatSignedUsd(account.floating_pnl), pnlTone(account.floating_pnl)],
+            ['Realized P&L', formatSignedUsd(account.realized_pnl), pnlTone(account.realized_pnl)],
+            ['Used margin', formatUsd(account.used_margin), 'neutral'],
+            ['Free margin', formatUsd(account.free_margin), 'neutral'],
+          ] as const
+        ).map(([k, v, tone]) => (
+          <div key={k} className="min-w-0 border-t border-line/60 pt-1.5">
+            <dt className="text-[11px] text-muted"><Term label={k} /></dt>
+            <dd className={`num text-[13px] font-medium ${TONE_CLASS[tone]}`}>{v}</dd>
+          </div>
+        ))}
+      </dl>
       {warnings.map((w) => (
         <p
           key={w.text}
@@ -124,6 +167,45 @@ export function AccountPanel({ account, status }: { account: PaperAccount; statu
 
 const INITIAL_ORDER: OrderForm = { side: 'buy', lots: '0.10', stopLoss: '', takeProfit: '' }
 
+const FEEDBACK_STYLE: Record<OrderFeedback['kind'], string> = {
+  pending: 'border-primary/50 bg-primary/10',
+  filled: 'border-up/50 bg-up/10',
+  rejected: 'border-down/60 bg-down/10',
+  cancelled: 'border-line-strong bg-surface-2',
+  error: 'border-down/60 bg-down/10',
+}
+const FEEDBACK_BADGE: Record<OrderFeedback['kind'], string> = {
+  pending: 'bg-primary-strong text-white',
+  filled: 'bg-up text-bg',
+  rejected: 'bg-down text-bg',
+  cancelled: 'bg-line-strong text-text',
+  error: 'bg-down text-bg',
+}
+
+/** Acknowledgement of the backend's answer. Shown only after the response; re-pops on every new answer (keyed by nonce). */
+function OrderAck({ feedback, nonce }: { feedback: OrderFeedback; nonce: number }) {
+  return (
+    <div
+      key={nonce}
+      role={feedbackRole(feedback.kind)}
+      className={`gq-pop flex items-start gap-2 rounded-md border px-2.5 py-2 text-[11px] leading-4 text-text ${FEEDBACK_STYLE[feedback.kind]}`}
+    >
+      <span className={`mt-px shrink-0 rounded px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${FEEDBACK_BADGE[feedback.kind]}`}>
+        {feedback.label}
+      </span>
+      <span className="min-w-0">
+        <span className="block break-words font-medium">{feedback.title}</span>
+        {feedback.detail && <span className="num block text-faint">{feedback.detail}</span>}
+      </span>
+    </div>
+  )
+}
+
+const SIDE_STYLE = {
+  buy: { on: 'border-up bg-up/15 text-up ring-1 ring-up/60', off: 'border-line text-muted hover:border-up/50 hover:text-up' },
+  sell: { on: 'border-down bg-down/15 text-down ring-1 ring-down/60', off: 'border-line text-muted hover:border-down/50 hover:text-down' },
+} as const
+
 export function OrderPanel({
   session,
   lastClose,
@@ -131,11 +213,11 @@ export function OrderPanel({
 }: {
   session: PaperSession
   lastClose: number | null
-  onSubmit: (req: ReturnType<typeof buildOrderRequest>) => Promise<ApiError | null>
+  onSubmit: (req: ReturnType<typeof buildOrderRequest>) => Promise<OrderOutcome>
 }) {
   const [form, setForm] = useState<OrderForm>(INITIAL_ORDER)
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<ApiError | null>(null)
+  const [ack, setAck] = useState<{ feedback: OrderFeedback; nonce: number; cursor: number } | null>(null)
   const active = session.status === 'active'
   const ctx = useMemo(
     () =>
@@ -153,24 +235,53 @@ export function OrderPanel({
     e.preventDefault()
     if (invalid || busy || !active) return
     setBusy(true)
-    setError(null)
-    const err = await onSubmit(buildOrderRequest(form))
+    setAck(null)
+    const cursor = session.cursor.t
+    const { error, order } = await onSubmit(buildOrderRequest(form))
     setBusy(false)
-    setError(err)
+    // Acknowledge only what the backend reported; nothing is shown as filled before the response says so.
+    const feedback = error ? errorFeedback(error) : order ? orderFeedback(order) : null
+    if (feedback) setAck((a) => ({ feedback, nonce: (a?.nonce ?? 0) + 1, cursor }))
+  }
+
+  const isBuy = form.side === 'buy'
+  const sideKeys = (e: React.KeyboardEvent) => {
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+      e.preventDefault()
+      set('side', isBuy ? 'sell' : 'buy')
+    }
   }
 
   return (
     <Section title="Order ticket">
-      <form onSubmit={submit} noValidate className="flex flex-col gap-2 text-xs" aria-label="Order ticket">
-        <Segmented
-          label="Side"
-          value={form.side}
-          onChange={(s) => set('side', s)}
-          options={[
-            { value: 'buy', label: 'Buy' },
-            { value: 'sell', label: 'Sell' },
-          ]}
-        />
+      <form onSubmit={submit} noValidate className="flex flex-col gap-2.5 text-xs" aria-label="Order ticket">
+        <div className="flex items-baseline justify-between gap-2">
+          <span className="text-[11px] font-medium uppercase tracking-wider text-faint">Market order</span>
+          <span className="text-[11px] text-faint">Fills at next candle open</span>
+        </div>
+        <div role="radiogroup" aria-label="Side" onKeyDown={sideKeys} className="grid grid-cols-2 gap-2">
+          {(['buy', 'sell'] as const).map((side) => {
+            const on = form.side === side
+            return (
+              <button
+                key={side}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                tabIndex={on ? 0 : -1}
+                onClick={() => set('side', side)}
+                className={`flex min-h-12 flex-col items-center justify-center rounded-md border-2 px-2 py-1.5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-primary ${
+                  on ? SIDE_STYLE[side].on : SIDE_STYLE[side].off
+                }`}
+              >
+                {side === 'buy' ? 'Buy' : 'Sell'}
+                <span aria-hidden="true" className="text-[10px] font-normal opacity-80">
+                  {side === 'buy' ? 'long · pay ask' : 'short · receive bid'}
+                </span>
+              </button>
+            )
+          })}
+        </div>
         <div className="grid grid-cols-3 gap-2">
           <Field label="Lots" error={errors.lots}>
             <NumberInput name="lots" value={form.lots} onChange={(v) => set('lots', v)} min={0.01} max={100} step={0.01} invalid={!!errors.lots} />
@@ -196,24 +307,22 @@ export function OrderPanel({
             'Enter valid lots for a margin and risk preview.'
           )}
         </div>
-        <p className="text-[10px] leading-4 text-faint">
-          Market order — fills at the next candle open; ASK = BID + spread ({session.config.spread.toFixed(2)}).
-          Reference for SL/TP checks: last close {lastClose === null ? '—' : formatPrice(lastClose)}.
+        <p className="text-[11px] leading-4 text-faint">
+          The price shown is an estimate: the order fills at the open of the next candle, not at the last close
+          ({lastClose === null ? '—' : formatPrice(lastClose)}). ASK = BID + spread ({session.config.spread.toFixed(2)}).
         </p>
-        {error && (
-          <div role="alert" className="rounded border border-down/50 bg-down/10 p-2 text-[11px] leading-4 text-text">
-            <span className="num text-down">{error.code}</span> {error.message}
-          </div>
-        )}
         <button
           type="submit"
           disabled={invalid || busy || !active}
-          className={`rounded border px-3 py-2 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
-            form.side === 'buy' ? 'border-up/60 bg-up/10 text-up hover:bg-up/20' : 'border-down/60 bg-down/10 text-down hover:bg-down/20'
+          className={`min-h-10 rounded-md border-2 px-3 py-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-40 ${
+            isBuy ? 'border-up bg-up/15 text-up hover:bg-up/25' : 'border-down bg-down/15 text-down hover:bg-down/25'
           }`}
         >
-          {busy ? 'Submitting…' : `${form.side === 'buy' ? 'Buy' : 'Sell'} ${form.lots || ''} lots (market)`}
+          {busy ? 'Submitting…' : `${isBuy ? 'Buy' : 'Sell'} ${form.lots || ''} lots (market)`}
         </button>
+        {/* The acknowledgement describes the response at the candle it was sent on. Once the replay moves on it is hidden:
+            positions, the journal and the chart (all from the backend) show what happened next. */}
+        {ack && ack.cursor === session.cursor.t && <OrderAck feedback={ack.feedback} nonce={ack.nonce} />}
         {!active && <p className="text-[11px] text-muted">Orders are disabled: the session is not active.</p>}
       </form>
     </Section>
@@ -367,16 +476,36 @@ export function SummaryStats({ session }: { session: PaperSession }) {
   const s = session.summary
   return (
     <Section title="Session summary">
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <Stat label="Trades" value={String(s.total_trades)} hint={`${s.winning_trades}W / ${s.losing_trades}L`} />
-        <Stat label="Win rate" value={formatPlainPct(s.win_rate_pct)} />
-        <Stat label="Net profit" value={formatSignedUsd(s.net_profit_usd)} tone={pnlTone(s.net_profit_usd)} />
-        <Stat label="Equity" value={formatUsd(s.equity)} />
-        <Stat label="Max drawdown" value={formatPlainPct(s.max_drawdown_pct)} hint={s.max_drawdown_usd === null ? undefined : formatUsd(-Math.abs(s.max_drawdown_usd))} />
-        <Stat label="Profit factor" value={s.profit_factor === null ? '—' : s.profit_factor.toFixed(2)} />
-        <Stat label="Total costs" value={formatUsd(s.total_costs_usd)} />
-        <Stat label="Candles replayed" value={String(s.candles_replayed)} />
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label="Key session metrics">
+        <div className="rounded-lg border border-line bg-surface px-3 py-2.5">
+          <UiStat label="Net profit" term value={<span className="text-xl">{formatSignedUsd(s.net_profit_usd)}</span>} tone={pnlTone(s.net_profit_usd)} />
+        </div>
+        <div className="rounded-lg border border-line bg-surface px-3 py-2.5">
+          <UiStat label="Equity" term value={<span className="text-xl">{formatUsd(s.equity)}</span>} />
+        </div>
+        <div className="rounded-lg border border-line bg-surface px-3 py-2.5">
+          <UiStat label="Trades" value={<span className="text-xl">{String(s.total_trades)}</span>} sub={`${s.winning_trades}W / ${s.losing_trades}L`} />
+        </div>
+        <div className="rounded-lg border border-line bg-surface px-3 py-2.5">
+          <UiStat label="Win rate" term value={<span className="text-xl">{formatPlainPct(s.win_rate_pct)}</span>} />
+        </div>
       </div>
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs sm:grid-cols-4" aria-label="Other session metrics">
+        {(
+          [
+            ['Max drawdown', formatPlainPct(s.max_drawdown_pct), s.max_drawdown_usd === null ? undefined : formatUsd(-Math.abs(s.max_drawdown_usd))],
+            ['Profit factor', s.profit_factor === null ? '—' : s.profit_factor.toFixed(2), undefined],
+            ['Total costs', formatUsd(s.total_costs_usd), undefined],
+            ['Candles replayed', String(s.candles_replayed), undefined],
+          ] as const
+        ).map(([k, v, hint]) => (
+          <div key={k} className="min-w-0 border-t border-line/60 pt-1.5">
+            <dt className="text-[11px] text-muted"><Term label={k} /></dt>
+            <dd className="num text-[13px] font-medium text-text">{v}</dd>
+            {hint && <dd className="num text-[11px] text-faint">{hint}</dd>}
+          </div>
+        ))}
+      </dl>
     </Section>
   )
 }

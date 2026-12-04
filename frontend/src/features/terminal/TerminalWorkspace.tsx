@@ -10,6 +10,7 @@ import { ChartSkeleton, ErrorPanel, InlineError, LoadingBlock } from '../../comp
 import type { WorkspaceProps } from '../../app/navigation'
 import { filterMarkers, tradesToMarkers, type MarkerFilter } from '../../lib/chartMarkers'
 import { TerminalToolbar } from './TerminalToolbar'
+import { usePresence } from './usePresence'
 
 // The backtest panel is only needed once opened (B), so it is split out of the initial bundle.
 const ConfigPanel = lazy(() => import('../../features/backtest/ConfigPanel').then((m) => ({ default: m.ConfigPanel })))
@@ -53,6 +54,10 @@ export function TerminalWorkspace({ active, intent, onIntentHandled }: Workspace
     setPanelOpen((o) => !o)
   }, [])
   const ohlc = state.status === 'ready' ? state.ohlc : null
+  const presence = usePresence(panelOpen)
+  // Exit fade only (opacity): layout changes instantly so the chart's ResizeObserver stays in step.
+  // (.gq-reveal animates the entrance; on exit it is dropped so the opacity transition can run.)
+  const fade = presence.visible ? 'gq-reveal' : 'opacity-0 transition-opacity duration-200 ease-out motion-reduce:transition-none'
 
   const markers = useMemo(
     () => (backtestActive && result && ohlc ? filterMarkers(tradesToMarkers(result.trades, ohlc.candles), markerFilter) : []),
@@ -95,10 +100,10 @@ export function TerminalWorkspace({ active, intent, onIntentHandled }: Workspace
         showMarkerFilter={backtestActive}
       />
       <div className='flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden'>
-        {panelOpen && (
+        {presence.mounted && (
           <aside
             aria-label="Backtest configuration"
-            className="shrink-0 border-b border-line bg-surface lg:w-80 lg:overflow-y-auto lg:border-b-0 lg:border-r"
+            className={`shrink-0 border-b border-line bg-surface lg:w-80 lg:overflow-y-auto lg:border-b-0 lg:border-r ${fade}`}
           >
             {strategies.state.status === 'loading' && (
               <div className="p-3"><LoadingBlock label="Loading strategies" className="h-40" /></div>
@@ -128,7 +133,7 @@ export function TerminalWorkspace({ active, intent, onIntentHandled }: Workspace
         <div className="flex min-w-0 flex-1 flex-col lg:min-h-0">
           <main
             className={`relative bg-bg ${
-              panelOpen ? 'h-[60vh] shrink-0 lg:h-auto lg:min-h-0 lg:flex-[3]' : 'min-h-80 flex-1'
+              presence.mounted ? 'h-[60vh] shrink-0 lg:h-auto lg:min-h-0 lg:flex-[3]' : 'min-h-80 flex-1'
             }`}
           >
             {state.status === 'loading' && <ChartSkeleton />}
@@ -165,13 +170,17 @@ export function TerminalWorkspace({ active, intent, onIntentHandled }: Workspace
               </div>
             )}
           </main>
-          {panelOpen && (
+          {presence.mounted && (
             <section
               aria-label="Backtest results"
-              className="shrink-0 border-t border-line bg-bg lg:min-h-0 lg:flex-[2] lg:shrink lg:overflow-y-auto"
+              className={`shrink-0 border-t border-line bg-bg lg:min-h-0 lg:flex-[2] lg:shrink lg:overflow-y-auto ${fade}`}
             >
               <Suspense fallback={<LoadingBlock label="Loading results" className="h-32" />}>
-                <ResultsPanel view={view} onClear={clearResults} />
+                <ResultsPanel
+                  view={view}
+                  onClear={clearResults}
+                  strategies={strategies.state.status === 'ready' ? strategies.state.strategies : undefined}
+                />
               </Suspense>
             </section>
           )}

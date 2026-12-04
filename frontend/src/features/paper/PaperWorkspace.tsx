@@ -182,15 +182,16 @@ function ActiveSession({
           <AccountAlert account={session.account} status={session.status} />
           <div className="relative h-[52vh] shrink-0 bg-bg lg:h-[52%] lg:min-h-72">
             <PaperChart candles={data.candles} trades={data.trades} positions={session.positions} sessionKey={id} />
-            <div className="pointer-events-none absolute left-2 top-2 z-10 rounded-md border border-line bg-surface/90 px-2.5 py-1.5 text-[11px] leading-5 sm:text-xs">
-              <div className="flex flex-wrap items-center gap-x-2">
-                <span className="font-medium text-text">XAU/USD</span>
-                <span className="text-faint">{session.config.timeframe}</span>
-                <span className="num text-muted">{replayLabel(session.cursor.t)}</span>
+            <div className="pointer-events-none absolute left-2 top-2 z-10 rounded-md border border-line-strong bg-bg/90 px-3 py-2 text-xs leading-5 shadow-card sm:text-[13px]">
+              <div className="flex flex-wrap items-baseline gap-x-2.5">
+                <span className="font-semibold text-text">XAU/USD</span>
+                <span className="num rounded bg-surface-2 px-1.5 text-[11px] text-muted">{session.config.timeframe}</span>
+                <span className="text-[10px] uppercase tracking-wider text-faint">Historical replay</span>
               </div>
+              <div className="num text-muted">{replayLabel(session.cursor.t)}</div>
               {lastCandle && (
                 <div className="num text-muted">
-                  C {formatPrice(lastCandle.c)} · candles replayed {session.cursor.candles_replayed}
+                  Close <span className="font-medium text-text">{formatPrice(lastCandle.c)}</span> · {session.cursor.candles_replayed} candles replayed
                   {!session.cursor.has_next && ' · end of data'}
                 </div>
               )}

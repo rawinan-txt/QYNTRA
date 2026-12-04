@@ -66,3 +66,39 @@ export function facetsOf(reports: readonly ReportSummary[]): Facets {
 export function isFiltered(f: LibraryFilters): boolean {
   return f.query.trim() !== '' || f.kind !== 'all' || f.timeframe !== 'all' || f.strategy !== 'all'
 }
+
+export interface LibrarySummary {
+  total: number
+  optimize: number
+  walkForward: number
+  withWarnings: number
+  strategies: number
+}
+
+/** Counts shown above the saved-result list (all saved results, not the filtered view). */
+export function librarySummary(reports: readonly ReportSummary[]): LibrarySummary {
+  return {
+    total: reports.length,
+    optimize: reports.filter((r) => r.kind === 'optimize').length,
+    walkForward: reports.filter((r) => r.kind === 'walk_forward').length,
+    withWarnings: reports.filter((r) => r.warnings > 0).length,
+    strategies: new Set(reports.map((r) => r.strategy_id)).size,
+  }
+}
+
+export type FilterKey = 'query' | 'kind' | 'timeframe' | 'strategy'
+
+/** The filters currently narrowing the list, as removable chips. `strategyName` maps an id to its display name. */
+export function activeFilters(f: LibraryFilters, strategyName: (id: string) => string = (id) => id): { key: FilterKey; label: string }[] {
+  const out: { key: FilterKey; label: string }[] = []
+  if (f.query.trim() !== '') out.push({ key: 'query', label: `Search: ${f.query.trim()}` })
+  if (f.kind !== 'all') out.push({ key: 'kind', label: `Kind: ${REPORT_KIND_LABEL[f.kind]}` })
+  if (f.timeframe !== 'all') out.push({ key: 'timeframe', label: `Timeframe: ${f.timeframe}` })
+  if (f.strategy !== 'all') out.push({ key: 'strategy', label: `Strategy: ${strategyName(f.strategy)}` })
+  return out
+}
+
+/** Filters with one key reset to its default. */
+export function withoutFilter(f: LibraryFilters, key: FilterKey): LibraryFilters {
+  return { ...f, [key]: DEFAULT_FILTERS[key] }
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { OptimizeResult, SegmentMetrics } from '../api/types'
+import type { OptimizeResult, ResearchResult, SegmentMetrics, WalkForwardResult } from '../api/types'
 import {
   comparisonRows,
   deltaTone,
@@ -9,8 +9,11 @@ import {
   formatRange,
   formatScore,
   formatWindow,
+  researchHeadline,
+  SEGMENTS,
   stabilityRows,
 } from './researchFormat'
+import { THEME } from './theme'
 
 const seg = (over: Partial<SegmentMetrics> = {}): SegmentMetrics => ({
   bars: 3596, first: '2023-01-02T20:00:00Z', last: '2025-03-14T16:00:00Z', final_equity: 11250.4,
@@ -118,5 +121,55 @@ describe('foldBars', () => {
     expect(bars[0]).toMatchObject({ skipped: true, train: null, test: null, trainWidth: 0, testWidth: 0 })
     expect(bars[1]!.testWidth).toBe(0)
     expect(foldBars([])).toEqual([])
+  })
+})
+
+describe('SEGMENTS', () => {
+  it('labels and colours the three segments from the chart series', () => {
+    expect(SEGMENTS.train.label).toBe('In-sample (train)')
+    expect(SEGMENTS.validation.label).toBe('Validation')
+    expect(SEGMENTS.test.label).toBe('Out-of-sample (test)')
+    expect([SEGMENTS.train.color, SEGMENTS.validation.color, SEGMENTS.test.color]).toEqual([THEME.series[0], THEME.series[1], THEME.series[2]])
+  })
+})
+
+describe('researchHeadline', () => {
+  const optimize = (over: Partial<OptimizeResult> = {}) =>
+    ({
+      kind: 'optimize',
+      selected: { params: { fast: 10, slow: 60 }, train_rank: 2, strategy: { id: 'ema_cross', params: { fast: 10, slow: 60 } } },
+      comparison: { train: seg({ sharpe_ratio: 1.2 }), validation: seg(), test: seg({ total_return_pct: -3.2, sharpe_ratio: -0.2 }) },
+      degradation: stab().degradation,
+      stability: stab().stability,
+      ...over,
+    }) as unknown as ResearchResult
+
+  it('summarises an optimize result with the out-of-sample numbers first', () => {
+    const h = researchHeadline(optimize())
+    expect(h.title).toBe('Selected fast=10, slow=60')
+    expect(h.items.map((i) => i.key)).toEqual(['test_return', 'test_sharpe', 'retention', 'trials'])
+    expect(h.items[0]).toMatchObject({ value: '-3.20%', tone: 'down' })
+    expect(h.items[1]!.hint).toBe('Train 1.20')
+    expect(h.items[2]!.value).toBe('0.23')
+  })
+
+  it('does not invent a test number when the test segment was not evaluated', () => {
+    const h = researchHeadline(optimize({ selected: null }))
+    expect(h.title).toMatch(/not evaluated/)
+    expect(h.items).toHaveLength(1)
+    const h2 = researchHeadline(optimize({ comparison: { train: seg(), validation: seg(), test: null } }))
+    expect(h2.items[0]!.value).toBe('—')
+  })
+
+  it('summarises walk-forward out-of-sample results', () => {
+    const wf = {
+      kind: 'walk_forward',
+      aggregate: { total_folds: 5, profitable_folds: 3, walk_forward_efficiency: 0.4, mean_train_sharpe: 1, mean_test_sharpe: 0.2, distinct_param_sets: 4 },
+      oos: { metrics: seg({ total_return_pct: 4.5, sharpe_ratio: 0.3 }) },
+    } as unknown as WalkForwardResult
+    const h = researchHeadline(wf)
+    expect(h.title).toBe('Walk-forward, 5 folds, out-of-sample')
+    expect(h.items.map((i) => i.key)).toEqual(['oos_return', 'oos_sharpe', 'efficiency', 'folds'])
+    expect(h.items[3]!.value).toBe('3 / 5')
   })
 })

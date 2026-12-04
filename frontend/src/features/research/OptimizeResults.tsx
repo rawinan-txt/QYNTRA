@@ -6,40 +6,55 @@ import { Term } from '../../components/ui/Term'
 import { DASH, formatSignedPct, toneOf } from '../../lib/backtestFormat'
 import { formatIsoUtc } from '../../lib/format'
 import { paginate } from '../../lib/pagination'
-import { comparisonRows, deltaTone, formatDelta, formatParams, formatScore, formatWindow, stabilityRows } from '../../lib/researchFormat'
+import { deltaTone, formatDelta, formatParams, formatScore, formatWindow, SEGMENTS, stabilityRows } from '../../lib/researchFormat'
 import { sortCandidates, type CandidateSortDir, type CandidateSortKey } from '../../lib/researchHeatmap'
-import { THEME } from '../../lib/theme'
 import { Conclusions } from './Conclusions'
 import { EquityLines, type LineSpec } from './EquityLines'
 import { Heatmap } from './Heatmap'
+import { EquityReveal, HeadlineSummary, SegmentComparison, type DetailView } from './ResultSummary'
 import { Badge, Section, TONE_CLASS } from './ui'
 
-const SEG_COLORS = { train: THEME.series[0], validation: THEME.series[1], test: THEME.series[2] }
+const SEG_COLORS = { train: SEGMENTS.train.color, validation: SEGMENTS.validation.color, test: SEGMENTS.test.color }
 
-function OptimizeResultsImpl({ result: r, objectiveLabel }: { result: OptimizeResult; objectiveLabel: string }) {
+interface Props {
+  result: OptimizeResult
+  objectiveLabel: string
+  /** Job / report id; the equity reveal plays once per id. */
+  resultId: string
+  detail: DetailView
+}
+
+/** Conclusions (overfitting, regime and holdout-reuse warnings) render in both views, always first after the summary. */
+function OptimizeResultsImpl({ result: r, objectiveLabel, resultId, detail }: Props) {
+  const advanced = detail === 'advanced'
   return (
     <div className="flex flex-col gap-6">
+      <HeadlineSummary result={r} />
       <Conclusions result={r} />
-      <Selection r={r} />
-      <Section title={`Leaderboard (${r.candidates.length} candidates, in-sample ranking)`}>
-        <Leaderboard candidates={r.candidates} />
-      </Section>
-      <Section title={`Parameter heatmap (${objectiveLabel})`}>
-        <Heatmap candidates={r.candidates} params={r.grid.params} objectiveLabel={objectiveLabel} />
-      </Section>
-      {r.selected && <StabilityRisk r={r} />}
-      <ExperimentDetails r={r} />
+      <Selection r={r} resultId={resultId} full={advanced} />
+      {advanced && (
+        <>
+          <Section title={`Leaderboard (${r.candidates.length} candidates, in-sample ranking)`}>
+            <Leaderboard candidates={r.candidates} />
+          </Section>
+          <Section title={`Parameter heatmap (${objectiveLabel})`}>
+            <Heatmap candidates={r.candidates} params={r.grid.params} objectiveLabel={objectiveLabel} />
+          </Section>
+          {r.selected && <StabilityRisk r={r} />}
+          <ExperimentDetails r={r} />
+        </>
+      )}
     </div>
   )
 }
 
-function Selection({ r }: { r: OptimizeResult }) {
+function Selection({ r, resultId, full }: { r: OptimizeResult; resultId: string; full: boolean }) {
   const sel = r.selected
   const series = useMemo<LineSpec[]>(
     () => [
-      { label: 'In-sample (train)', color: SEG_COLORS.train, points: r.equity.train },
-      { label: 'Validation', color: SEG_COLORS.validation, points: r.equity.validation },
-      ...(r.equity.test ? [{ label: 'Out-of-sample (test, frozen)', color: SEG_COLORS.test, points: r.equity.test }] : []),
+      { label: SEGMENTS.train.label, color: SEG_COLORS.train, points: r.equity.train },
+      { label: SEGMENTS.validation.label, color: SEG_COLORS.validation, points: r.equity.validation },
+      ...(r.equity.test ? [{ label: `${SEGMENTS.test.label}, frozen`, color: SEG_COLORS.test, points: r.equity.test }] : []),
     ],
     [r.equity],
   )
@@ -64,26 +79,7 @@ function Selection({ r }: { r: OptimizeResult }) {
       </Section>
 
       <Section title="Train / Validation / Test comparison">
-        <Table caption="Train, validation and test metrics side by side" className="rounded-lg border border-line">
-          <thead>
-            <tr>
-              <Th>Metric</Th>
-              <Th numeric style={{ color: SEG_COLORS.train }}>In-sample (train)</Th>
-              <Th numeric style={{ color: SEG_COLORS.validation }}>Validation</Th>
-              <Th numeric style={{ color: SEG_COLORS.test }}>Out-of-sample (test)</Th>
-            </tr>
-          </thead>
-          <tbody>
-            {comparisonRows(r.comparison.train, r.comparison.validation, r.comparison.test, [r.split.train, r.split.validation, r.comparison.test ? r.split.test : null]).map((row) => (
-              <Tr key={row.key}>
-                <Td className="text-muted"><Term label={row.label} /></Td>
-                {row.cells.map((c, i) => (
-                  <Td key={i} numeric className="whitespace-nowrap">{c}</Td>
-                ))}
-              </Tr>
-            ))}
-          </tbody>
-        </Table>
+        <SegmentComparison r={r} full={full} />
       </Section>
 
       <Section title="Equity of the selected configuration" aside={<span className="text-[11px] text-faint">segments restart at initial capital</span>}>
@@ -95,9 +91,9 @@ function Selection({ r }: { r: OptimizeResult }) {
             </li>
           ))}
         </ul>
-        <div className="h-72 overflow-hidden rounded-lg border border-line">
+        <EquityReveal resultId={resultId}>
           <EquityLines series={series} ariaLabel="Equity of the selected configuration by segment (UTC)" />
-        </div>
+        </EquityReveal>
       </Section>
     </>
   )
@@ -219,7 +215,7 @@ function Leaderboard({ candidates }: { candidates: readonly Candidate[] }) {
         </thead>
         <tbody>
           {slice.rows.map((c) => (
-            <Tr key={JSON.stringify(c.params)} className={`${c.selected ? 'bg-primary/10' : ''} ${c.train_eligible ? '' : 'opacity-50'}`}>
+            <Tr key={JSON.stringify(c.params)} className={`transition-[background-color,opacity] duration-[var(--dur-data)] ease-out motion-reduce:transition-none ${c.selected ? 'bg-primary/10' : ''} ${c.train_eligible ? '' : 'opacity-50'}`}>
               <Td className="num text-muted">{c.train_rank ?? DASH}</Td>
               <Td className="num whitespace-nowrap">{formatParams(c.params)}</Td>
               <Td numeric>{formatScore(c.train_score)}</Td>

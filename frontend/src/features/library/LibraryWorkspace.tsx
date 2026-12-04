@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { api, reportHtmlUrl, reportMarkdownUrl } from '../../api/client'
-import type { ReportSummary, ResearchKind, Timeframe } from '../../api/types'
+import type { ReportSummary, ResearchKind, StrategyInfo, Timeframe } from '../../api/types'
 import type { WorkspaceProps } from '../../app/navigation'
 import { Badge } from '../../components/ui/Badge'
 import { Banner } from '../../components/ui/Banner'
@@ -9,41 +9,149 @@ import { Card } from '../../components/ui/Card'
 import { EmptyState, ErrorState, SkeletonRows } from '../../components/ui/Feedback'
 import { Icon } from '../../components/ui/Icon'
 import { Field, Input, Select } from '../../components/ui/Field'
-import { Table, Td, Th, Tr } from '../../components/ui/Table'
-import { DEFAULT_FILTERS, facetsOf, filterReports, isFiltered, type LibraryFilters, type LibrarySort } from '../../lib/library'
-import { headlineItems, REPORT_KIND_LABEL, reportCreated, reportDataRange } from '../../lib/reports'
+import { activeFilters, DEFAULT_FILTERS, facetsOf, filterReports, isFiltered, librarySummary, withoutFilter, type LibraryFilters, type LibrarySort } from '../../lib/library'
+import { previewMetrics, resultTitle, warningNotes } from '../../lib/libraryPreview'
+import { stagger } from '../../lib/motion'
+import { REPORT_KIND_LABEL, reportDataRange, headlineItems } from '../../lib/reports'
+import { strategyLabel } from '../../lib/strategyNames'
 import { useResource } from '../dataset/useResource'
 
 const loadReports = (s: AbortSignal) => api.researchReports(s)
+const loadStrategies = (s: AbortSignal) => api.strategies(s)
 
-function Actions({ r, onOpen, compact = false }: { r: ReportSummary; onOpen: () => void; compact?: boolean }) {
+const TONE = { up: 'text-up', down: 'text-down', neutral: 'text-text' } as const
+
+/** Open / HTML / Markdown. Accessible names are kept stable for tests and assistive tech. */
+function Actions({ r, onOpen }: { r: ReportSummary; onOpen: () => void }) {
   return (
-    <div className={`flex items-center gap-1.5 ${compact ? "flex-nowrap" : "flex-wrap"}`}>
-      <Button size="sm" variant="primary" onClick={onOpen} aria-label={`Open result ${r.id}`}>Open{compact ? '' : ' result'}</Button>
+    <div className="flex flex-wrap items-center gap-1.5">
+      <Button size="sm" variant="primary" onClick={onOpen} aria-label={`Open result ${r.id}`}>Open result</Button>
       <a href={reportHtmlUrl(r.id)} target="_blank" rel="noreferrer" className={buttonClass('secondary', 'sm')} aria-label={`View HTML report ${r.id} (opens in a new tab)`} title="View HTML report (new tab)">
-        <Icon name="external" size={14} />{compact ? <span className="sr-only">HTML report</span> : ' HTML report'}
+        <Icon name="external" size={14} /> HTML report
       </a>
       <a href={reportMarkdownUrl(r.id, true)} download className={buttonClass('ghost', 'sm')} aria-label={`Export Markdown report ${r.id}`} title="Export Markdown">
-        <Icon name="download" size={14} />{compact ? <span className="sr-only">Markdown</span> : ' Markdown'}
+        <Icon name="download" size={14} /> Markdown
       </a>
     </div>
   )
 }
 
-function Headline({ r }: { r: ReportSummary }) {
+/** Expandable report preview: headline items from the saved summary, warning explanations, optional on-demand HTML preview. */
+function Preview({ r, id }: { r: ReportSummary; id: string }) {
+  const notes = warningNotes(r)
+  const [html, setHtml] = useState(false)
   return (
-    <span className="num text-[11px] text-muted">
-      {headlineItems(r).map((h) => `${h.label}: ${h.value}`).join(' · ')}
-    </span>
+    <div id={id} className="mt-2 flex flex-col gap-3 border-t border-line pt-3 text-xs">
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5 sm:grid-cols-3" aria-label={`Summary of result ${r.id}`}>
+        {headlineItems(r).map((h) => (
+          <div key={h.label} className="min-w-0">
+            <dt className="text-[11px] text-faint">{h.label}</dt>
+            <dd className="num break-words text-text">{h.value}</dd>
+          </div>
+        ))}
+        <div className="min-w-0">
+          <dt className="text-[11px] text-faint">Data range</dt>
+          <dd className="num text-text">{reportDataRange(r)}</dd>
+        </div>
+        <div className="min-w-0">
+          <dt className="text-[11px] text-faint">Instrument</dt>
+          <dd className="text-text">{r.symbol} · historical</dd>
+        </div>
+      </dl>
+      {notes.length > 0 && (
+        <div className="flex flex-col gap-1.5" aria-label={`Warning explanations for result ${r.id}`}>
+          {notes.map((n) => (
+            <details key={n.key} className="group rounded-md border border-warn/40 bg-warn/10 px-3 py-2">
+              <summary className="flex cursor-pointer list-none items-center gap-2 font-medium text-warn focus-visible:outline-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden">
+                <Icon name="chevron-right" size={12} className="transition-transform duration-[var(--dur-press)] group-open:rotate-90 motion-reduce:transition-none" />
+                {n.title}
+              </summary>
+              <p className="mt-1.5 leading-5 text-muted">{n.text}</p>
+            </details>
+          ))}
+        </div>
+      )}
+      <div className="flex flex-col gap-2">
+        {html ? (
+          <>
+            <iframe
+              title={`HTML report preview ${r.id}`}
+              src={reportHtmlUrl(r.id)}
+              sandbox=""
+              loading="lazy"
+              className="h-96 w-full rounded-md border border-line bg-white"
+            />
+            <div>
+              <Button size="sm" variant="ghost" onClick={() => setHtml(false)}>Hide report preview</Button>
+            </div>
+          </>
+        ) : (
+          <div>
+            <Button size="sm" onClick={() => setHtml(true)}>Load full report preview</Button>
+            <span className="ml-2 text-[11px] text-faint">Fetched from the local report only when you ask.</span>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function ResultCard({ r, index, strategies, onOpen }: { r: ReportSummary; index: number; strategies: readonly StrategyInfo[] | undefined; onOpen: () => void }) {
+  const [expanded, setExpanded] = useState(false)
+  const t = resultTitle(r, strategies)
+  const metrics = previewMetrics(r)
+  const panelId = `preview-${r.id}`
+  return (
+    <li style={stagger(index)} className="gq-reveal rounded-lg border border-line bg-surface p-4 shadow-card transition-colors duration-[var(--dur-press)] hover:border-line-strong">
+      <div className="flex flex-wrap items-start gap-x-4 gap-y-2">
+        <div className="min-w-0 flex-1">
+          <h3 className="text-[15px] font-semibold leading-5 text-text">{t.title}</h3>
+          <p className="num mt-0.5 text-[11px] text-muted">{t.subtitle}</p>
+          <p className="num text-[11px] text-faint">Data {reportDataRange(r)} · id {r.id}</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Badge tone="primary">{REPORT_KIND_LABEL[r.kind]}</Badge>
+          {r.warnings > 0 && <Badge tone="warn">{r.warnings} warning{r.warnings === 1 ? '' : 's'}</Badge>}
+        </div>
+      </div>
+      <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-1.5" aria-label={`Headline metrics of result ${r.id}`}>
+        {metrics.map((m) => (
+          <div key={m.key}>
+            <dt className="text-[11px] text-faint">{m.label}</dt>
+            <dd className={`num text-sm font-semibold ${TONE[m.tone]}`}>{m.value}</dd>
+          </div>
+        ))}
+      </dl>
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <Actions r={r} onOpen={onOpen} />
+        <Button
+          size="sm"
+          variant="ghost"
+          className="ml-auto"
+          aria-expanded={expanded}
+          aria-controls={panelId}
+          aria-label={`${expanded ? 'Hide' : 'Show'} preview of result ${r.id}`}
+          onClick={() => setExpanded((e) => !e)}
+        >
+          {expanded ? 'Hide preview' : 'Preview'}
+          <Icon name="chevron-right" size={12} className={`ml-1 transition-transform duration-[var(--dur-press)] motion-reduce:transition-none ${expanded ? 'rotate-90' : ''}`} />
+        </Button>
+      </div>
+      {expanded && <Preview r={r} id={panelId} />}
+    </li>
   )
 }
 
 export function LibraryWorkspace({ active, navigate }: WorkspaceProps) {
   const { state, retry } = useResource(loadReports, active, active)
+  // Strategy names are optional decoration: if the request fails the list falls back to tidied ids.
+  const strategiesRes = useResource(loadStrategies, active)
+  const strategyList = strategiesRes.state.status === 'ready' ? strategiesRes.state.data : undefined
   const [f, setF] = useState<LibraryFilters>(DEFAULT_FILTERS)
   const set = <K extends keyof LibraryFilters>(k: K, v: LibraryFilters[K]) => setF((p) => ({ ...p, [k]: v }))
   const all = state.status === 'ready' ? state.data : null
   const facets = useMemo(() => facetsOf(all ?? []), [all])
+  const summary = useMemo(() => librarySummary(all ?? []), [all])
   const shown = useMemo(() => (all ? filterReports(all, f) : []), [all, f])
   const open = (id: string) => navigate('research', { type: 'open-research-result', id })
 
@@ -65,6 +173,21 @@ export function LibraryWorkspace({ active, navigate }: WorkspaceProps) {
 
         {all && all.length > 0 && (
           <>
+            <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4" aria-label="Library summary">
+              {(
+                [
+                  ['Saved results', summary.total],
+                  ['Optimizations', summary.optimize],
+                  ['Walk-forward', summary.walkForward],
+                  ['With warnings', summary.withWarnings],
+                ] as const
+              ).map(([k, v], i) => (
+                <div key={k} style={stagger(i)} className="gq-reveal rounded-lg border border-line bg-surface px-4 py-2.5 shadow-card">
+                  <dt className="text-[11px] uppercase tracking-wider text-muted">{k}</dt>
+                  <dd className={`num text-xl font-semibold ${k === 'With warnings' && v > 0 ? 'text-warn' : 'text-text'}`}>{v}</dd>
+                </div>
+              ))}
+            </dl>
             <Card>
               <form role="search" aria-label="Filter saved results" onSubmit={(e) => e.preventDefault()} className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
                 <Field label="Search" className="col-span-2 md:col-span-2" hint="Id, strategy or parameter text">
@@ -90,7 +213,7 @@ export function LibraryWorkspace({ active, navigate }: WorkspaceProps) {
                   {(a) => (
                     <Select {...a} value={f.strategy} onChange={(e) => set('strategy', e.target.value)}>
                       <option value="all">All</option>
-                      {facets.strategies.map((s) => <option key={s} value={s}>{s}</option>)}
+                      {facets.strategies.map((s) => <option key={s} value={s}>{strategyLabel(s, strategyList)}</option>)}
                     </Select>
                   )}
                 </Field>
@@ -103,9 +226,21 @@ export function LibraryWorkspace({ active, navigate }: WorkspaceProps) {
                   )}
                 </Field>
               </form>
-              <div className="mt-3 flex items-center justify-between gap-2 text-xs text-muted" aria-live="polite">
-                <span>Showing {shown.length} of {all.length} saved result{all.length === 1 ? '' : 's'}</span>
-                {isFiltered(f) && <Button size="sm" variant="ghost" onClick={() => setF(DEFAULT_FILTERS)}>Clear filters</Button>}
+              <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-muted">
+                <span aria-live="polite">Showing {shown.length} of {all.length} saved result{all.length === 1 ? '' : 's'}</span>
+                {activeFilters(f, (id) => strategyLabel(id, strategyList)).map((c) => (
+                  <button
+                    key={c.key}
+                    type="button"
+                    onClick={() => setF((p) => withoutFilter(p, c.key))}
+                    aria-label={`Remove filter ${c.label}`}
+                    className="inline-flex items-center gap-1 rounded-full border border-primary/50 bg-primary/10 px-2.5 py-0.5 text-[11px] text-[#8DB8FF] transition-colors hover:bg-primary/20 focus-visible:outline-2 focus-visible:outline-primary"
+                  >
+                    {c.label}
+                    <span aria-hidden="true">×</span>
+                  </button>
+                ))}
+                {isFiltered(f) && <Button size="sm" variant="ghost" className="ml-auto" onClick={() => setF(DEFAULT_FILTERS)}>Clear filters</Button>}
               </div>
             </Card>
 
@@ -115,44 +250,9 @@ export function LibraryWorkspace({ active, navigate }: WorkspaceProps) {
               </EmptyState>
             ) : (
               <>
-                {/* Desktop: dense table */}
-                <Card flush className="hidden lg:block">
-                  <Table caption="Saved research results">
-                    <thead>
-                      <tr><Th>Kind</Th><Th>Created (UTC)</Th><Th>Strategy</Th><Th>Data range</Th><Th>Headline</Th><Th>Warnings</Th><Th>Actions</Th></tr>
-                    </thead>
-                    <tbody>
-                      {shown.map((r) => (
-                        <Tr key={r.id}>
-                          <Td><Badge tone="primary">{REPORT_KIND_LABEL[r.kind]}</Badge></Td>
-                          <Td className="num whitespace-nowrap">{reportCreated(r)}</Td>
-                          <Td className="whitespace-nowrap"><div className="text-text">{r.strategy_id}</div><div className="num text-[11px] text-muted">{r.timeframe} · {r.objective}</div></Td>
-                          <Td className="num whitespace-nowrap">{reportDataRange(r)}</Td>
-                          <Td className="min-w-56 max-w-80"><Headline r={r} /></Td>
-                          <Td>{r.warnings > 0 ? <Badge tone="warn">{r.warnings}</Badge> : <span className="text-faint">none</span>}</Td>
-                          <Td><Actions r={r} compact onOpen={() => open(r.id)} /></Td>
-                        </Tr>
-                      ))}
-                    </tbody>
-                  </Table>
-                </Card>
-                {/* Mobile / tablet: cards */}
-                <ul className="flex flex-col gap-3 lg:hidden" aria-label="Saved research results">
-                  {shown.map((r) => (
-                    <li key={r.id} className="flex flex-col gap-2 rounded-lg border border-line bg-surface p-3 shadow-card">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Badge tone="primary">{REPORT_KIND_LABEL[r.kind]}</Badge>
-                        <span className="text-[13px] font-medium text-text">{r.strategy_id} · {r.timeframe}</span>
-                        {r.warnings > 0 && <Badge tone="warn">{r.warnings} warning{r.warnings === 1 ? '' : 's'}</Badge>}
-                      </div>
-                      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-[11px]">
-                        <dt className="text-faint">Created</dt><dd className="num text-muted">{reportCreated(r)}</dd>
-                        <dt className="text-faint">Objective</dt><dd className="text-muted">{r.objective}</dd>
-                        <dt className="text-faint">Data</dt><dd className="num text-muted">{reportDataRange(r)}</dd>
-                      </dl>
-                      <Headline r={r} />
-                      <Actions r={r} onOpen={() => open(r.id)} />
-                    </li>
+                <ul className="flex flex-col gap-3" aria-label="Saved research results">
+                  {shown.map((r, i) => (
+                    <ResultCard key={r.id} r={r} index={i} strategies={strategyList} onOpen={() => open(r.id)} />
                   ))}
                 </ul>
               </>

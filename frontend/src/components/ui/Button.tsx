@@ -5,7 +5,8 @@ export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger'
 export type ButtonSize = 'sm' | 'md' | 'lg'
 
 const VARIANT: Record<ButtonVariant, string> = {
-  primary: 'border-primary-strong bg-primary-strong text-white hover:bg-primary hover:border-primary',
+  // Hover darkens (white text stays >= 4.5:1); #4F8CFF behind white text would be only 3.2:1.
+  primary: 'border-primary-strong bg-primary-strong text-white hover:border-[#2459cf] hover:bg-[#2459cf]',
   secondary: 'border-line-strong bg-surface-2 text-text hover:border-primary/70 hover:bg-surface',
   ghost: 'border-transparent bg-transparent text-muted hover:bg-surface-2 hover:text-text',
   danger: 'border-down/60 bg-transparent text-down hover:bg-down/10',

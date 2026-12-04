@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import type { ApiError } from '../../api/client'
-import type { BacktestResult } from '../../api/types'
+import type { BacktestResult, StrategyInfo } from '../../api/types'
 import { Banner } from '../../components/ui/Banner'
 import { Button } from '../../components/ui/Button'
 import { Stat } from '../../components/ui/Stat'
@@ -22,6 +22,8 @@ import {
 } from '../../lib/backtestFormat'
 import { formatInt, formatIsoUtc, formatPrice, formatUtc } from '../../lib/format'
 import { paginate } from '../../lib/pagination'
+import { stagger } from '../../lib/motion'
+import { strategyLabel } from '../../lib/strategyNames'
 import { EquityChart } from './EquityChart'
 
 const TONE: Record<Tone, string> = { up: 'text-up', down: 'text-down', neutral: 'text-text' }
@@ -35,23 +37,25 @@ export type ResultsView =
 interface Props {
   view: ResultsView
   onClear: () => void
+  /** For human-readable strategy names; falls back to a tidied id. */
+  strategies?: readonly StrategyInfo[]
 }
 
 function Empty({ children }: { children: React.ReactNode }) {
   return <div className="flex h-full min-h-32 items-center justify-center p-6 text-center text-xs leading-5 text-muted">{children}</div>
 }
 
-export function ResultsPanel({ view, onClear }: Props) {
+export function ResultsPanel({ view, onClear, strategies }: Props) {
   if (view.status === 'running') {
     return (
-      <div className="skeleton h-full min-h-32" role="status" aria-label="Running backtest">
+      <div className="skeleton gq-reveal h-full min-h-32" role="status" aria-label="Running backtest">
         <Empty>Running backtest… the chart shows the result when it finishes.</Empty>
       </div>
     )
   }
   if (view.status === 'error') {
     return (
-      <div className="p-4">
+      <div className="gq-reveal p-4" role="alert">
         <Banner tone="danger" title="Backtest failed">
           {view.error.message} <span className="num text-down">{view.error.code}</span>
         </Banner>
@@ -69,24 +73,27 @@ export function ResultsPanel({ view, onClear }: Props) {
       </Empty>
     )
   }
-  return <ResultBody result={view.result} onClear={onClear} />
+  return <ResultBody key={view.result.id} result={view.result} onClear={onClear} strategies={strategies} />
 }
 
 type ResultTab = 'overview' | 'trades' | 'assumptions'
 
-function ResultBody({ result, onClear }: { result: BacktestResult; onClear: () => void }) {
+function ResultBody({ result, onClear, strategies }: { result: BacktestResult; onClear: () => void; strategies?: readonly StrategyInfo[] }) {
   const { headline, secondary } = useMemo(() => splitMetricCards(buildMetricCards(result.metrics)), [result.metrics])
   const [tab, setTab] = useState<ResultTab>('overview')
   return (
-    <div className="flex flex-col gap-3 p-3 sm:p-4">
+    <div className="gq-reveal flex flex-col gap-3 p-3 sm:p-4">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <h2 className="text-[15px] font-semibold text-text">
-          {result.config.strategy.id} <span className="font-normal text-muted">· {result.config.timeframe}</span>
-        </h2>
-        <span className="num text-[11px] text-faint">
-          {formatIsoUtc(result.data.first)} → {formatIsoUtc(result.data.last)} · {formatInt(result.data.bars)} bars ·{' '}
-          {result.data.price_side.toUpperCase()}
-        </span>
+        <div className="min-w-0">
+          <h2 className="text-base font-semibold leading-6 text-text">
+            {strategyLabel(result.config.strategy.id, strategies)}{' '}
+            <span className="font-normal text-muted">· {result.config.timeframe}</span>
+          </h2>
+          <p className="num text-[11px] text-faint">
+            Historical backtest · {formatIsoUtc(result.data.first)} → {formatIsoUtc(result.data.last)} ·{' '}
+            {formatInt(result.data.bars)} bars · {result.data.price_side.toUpperCase()}
+          </p>
+        </div>
         <Button size="sm" className="ml-auto" onClick={onClear}>
           Clear results
         </Button>
@@ -112,8 +119,8 @@ function ResultBody({ result, onClear }: { result: BacktestResult; onClear: () =
       {tab === 'overview' && (
         <div className="flex flex-col gap-4">
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Headline metrics">
-            {headline.map((c) => (
-              <div key={c.key} className="rounded-lg border border-line bg-surface px-4 py-3">
+            {headline.map((c, i) => (
+              <div key={c.key} style={stagger(i)} className="gq-reveal rounded-lg border border-line bg-surface px-4 py-3 shadow-card">
                 <Stat
                   label={c.label}
                   term
@@ -124,7 +131,7 @@ function ResultBody({ result, onClear }: { result: BacktestResult; onClear: () =
               </div>
             ))}
           </div>
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6" aria-label="Other metrics">
+          <dl className="gq-reveal grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6" style={stagger(4)} aria-label="Other metrics">
             {secondary.map((c) => (
               <div key={c.key} className="min-w-0 border-t border-line/60 pt-2">
                 <dt className="text-[11px] text-muted"><Term label={c.label} /></dt>
@@ -135,7 +142,7 @@ function ResultBody({ result, onClear }: { result: BacktestResult; onClear: () =
           </dl>
           <section aria-label="Equity curve" className="flex flex-col gap-1.5">
             <h3 className="text-[13px] font-semibold text-text">Equity &amp; drawdown (UTC)</h3>
-            <div className="h-72 overflow-hidden rounded-lg border border-line">
+            <div className="gq-wipe h-72 overflow-hidden rounded-lg border border-line">
               <EquityChart points={result.equity} />
             </div>
           </section>

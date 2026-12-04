@@ -26,11 +26,14 @@ function HeatmapImpl({ candidates, params, objectiveLabel }: Props) {
   const [ySel, setY] = useState<string>(params.find((p) => p !== params[0]) ?? '')
   const [metric, setMetric] = useState<HeatMetric>('validation')
   const [hover, setHover] = useState<HeatCell | null>(null)
+  const [pinned, setPinned] = useState<HeatCell | null>(null)
 
   const x = params.includes(xSel) ? xSel : (params[0] ?? '')
   const y = ySel && ySel !== x && params.includes(ySel) ? ySel : ''
   const heat = useMemo(() => aggregateHeatmap(candidates, x, y || null, metric), [candidates, x, y, metric])
   const maxAbs = maxAbsOf(heat)
+  // A pinned cell belongs to one axis/metric choice; drop it when the grid is rebuilt.
+  const livePinned = pinned && [...heat.cells.values()].includes(pinned) ? pinned : null
   const aggregated = params.length > (y ? 2 : 1)
   const showText = heat.xs.length <= 14
 
@@ -74,7 +77,7 @@ function HeatmapImpl({ candidates, params, objectiveLabel }: Props) {
       <div className="overflow-auto rounded border border-line bg-bg p-2">
         <div className="inline-grid gap-px" style={{ gridTemplateColumns: `auto repeat(${heat.xs.length}, minmax(2.25rem, 1fr))` }}>
           {[...heat.ys].reverse().map((yy) => (
-            <Row key={String(yy)} yy={yy} heat={heat} yName={y} showText={showText} maxAbs={maxAbs} onHover={setHover} />
+            <Row key={String(yy)} yy={yy} heat={heat} yName={y} showText={showText} maxAbs={maxAbs} onHover={setHover} pinned={livePinned} onPin={(c) => setPinned((p) => (p === c ? null : c))} />
           ))}
           <div />
           {heat.xs.map((xx) => (
@@ -84,9 +87,12 @@ function HeatmapImpl({ candidates, params, objectiveLabel }: Props) {
         <div className="num mt-1 text-center text-[10px] text-faint">{x}</div>
       </div>
       <div className="num min-h-5 text-[11px] text-muted" aria-live="polite">
-        {hover
-          ? `${formatParams(hover.params ?? undefined)} · score ${formatScore(hover.score)} · ${hover.count} candidate${hover.count === 1 ? '' : 's'}${hover.selected ? ' · selected' : ''}`
-          : 'Hover a cell for details.'}
+        {(() => {
+          const c = hover ?? livePinned
+          return c
+            ? `${hover ? '' : 'Pinned: '}${formatParams(c.params ?? undefined)} · score ${formatScore(c.score)} · ${c.count} candidate${c.count === 1 ? '' : 's'}${c.selected ? ' · selected' : ''}`
+            : 'Hover a cell for details; click to pin it.'
+        })()}
       </div>
     </div>
   )
@@ -99,6 +105,8 @@ function Row({
   showText,
   maxAbs,
   onHover,
+  pinned,
+  onPin,
 }: {
   yy: number | null
   heat: ReturnType<typeof aggregateHeatmap>
@@ -106,6 +114,8 @@ function Row({
   showText: boolean
   maxAbs: number
   onHover: (c: HeatCell | null) => void
+  pinned: HeatCell | null
+  onPin: (c: HeatCell) => void
 }) {
   return (
     <>
@@ -119,14 +129,24 @@ function Row({
           <div
             key={xx}
             role="gridcell"
+            aria-selected={cell ? pinned === cell : undefined}
             tabIndex={cell ? 0 : -1}
+            onClick={() => cell && onPin(cell)}
+            onKeyDown={(e) => {
+              if (cell && (e.key === 'Enter' || e.key === ' ')) {
+                e.preventDefault()
+                onPin(cell)
+              }
+            }}
             title={cell ? `${formatParams(cell.params ?? undefined)} · score ${formatScore(cell.score)}` : 'no candidate'}
             onMouseEnter={() => onHover(cell ?? null)}
             onMouseLeave={() => onHover(null)}
             onFocus={() => onHover(cell ?? null)}
             onBlur={() => onHover(null)}
-            className={`num flex h-8 items-center justify-center text-[10px] text-text ${
-              cell?.selected ? 'outline-2 -outline-offset-2 outline-text' : ''
+            className={`num flex h-8 items-center justify-center text-[10px] text-text transition-[background-color,opacity,box-shadow] duration-[var(--dur-data)] ease-out hover:opacity-80 focus-visible:outline-2 focus-visible:outline-primary motion-reduce:transition-none ${
+              cell ? 'cursor-pointer' : ''
+            } ${cell?.selected ? 'outline-2 -outline-offset-2 outline-text' : ''} ${
+              cell && pinned === cell ? 'shadow-[inset_0_0_0_2px_var(--color-primary)]' : ''
             }`}
             style={{
               background: !cell ? 'transparent' : has ? divergingColor(cell.score!, maxAbs) : HATCH,
