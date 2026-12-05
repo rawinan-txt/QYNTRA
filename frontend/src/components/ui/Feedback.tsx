@@ -43,7 +43,7 @@ export function ErrorState({ error, title, onRetry, networkHint, className }: { 
       </div>
       <p>
         {error.isNetwork ? (networkHint ?? 'Cannot reach the API server. Start the backend and retry.') : error.message}{' '}
-        <span className="num text-[#F87171]">{error.code}</span>
+        <span className="num text-down-soft">{error.code}</span>
       </p>
       {onRetry && <Button size="sm" icon="refresh" className="mt-2" onClick={onRetry}>Retry</Button>}
     </div>

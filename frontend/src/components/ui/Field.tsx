@@ -33,7 +33,7 @@ export function Field({ label, term, hint, error, required, className, children 
 }
 
 const CONTROL =
-  'h-8 w-full min-w-0 rounded-md border border-line-strong bg-bg px-2.5 text-[13px] text-text placeholder:text-faint transition-colors hover:border-primary/60 focus-visible:border-primary disabled:cursor-not-allowed disabled:opacity-45 aria-[invalid=true]:border-down'
+  'h-8 w-full min-w-0 rounded-md border border-field bg-bg px-2.5 text-[13px] text-text placeholder:text-faint transition-colors hover:border-primary/60 focus-visible:border-primary disabled:cursor-not-allowed disabled:opacity-45 aria-[invalid=true]:border-down'
 
 export function Input({ className, ...rest }: InputHTMLAttributes<HTMLInputElement>) {
   return <input className={`${CONTROL} ${className ?? ''}`} {...rest} />

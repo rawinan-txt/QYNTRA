@@ -90,7 +90,7 @@ function SessionRow({ s, onOpen, onDelete }: { s: PaperSessionSummary; onOpen: (
         Equity <span className="text-text">{formatUsd(s.equity)}</span>
       </div>
       <span className="ml-auto flex items-center gap-2">
-        <Button variant="primary" onClick={() => onOpen(s.id)}>
+        <Button variant={s.status === 'active' ? 'primary' : 'secondary'} onClick={() => onOpen(s.id)}>
           {s.status === 'active' ? 'Resume' : 'Open'}
         </Button>
         <Button variant="danger" onClick={() => setConfirm(true)} aria-label={`Delete session ${name}`}>

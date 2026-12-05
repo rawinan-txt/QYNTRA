@@ -26,7 +26,7 @@ export function Section({
 }
 
 /** Research badge; 'muted' maps to the neutral tone of components/ui/Badge. */
-export function Badge({ children, tone = 'primary' }: { children: React.ReactNode; tone?: 'primary' | 'up' | 'muted' | 'down' | 'warn' }) {
+export function Badge({ children, tone = 'info' }: { children: React.ReactNode; tone?: 'primary' | 'info' | 'up' | 'muted' | 'down' | 'warn' }) {
   const t: BadgeTone = tone === 'muted' ? 'neutral' : tone
   return <UiBadge tone={t}>{children}</UiBadge>
 }

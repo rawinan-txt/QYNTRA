@@ -25,7 +25,7 @@ const TONE = { up: 'text-up', down: 'text-down', neutral: 'text-text' } as const
 function Actions({ r, onOpen }: { r: ReportSummary; onOpen: () => void }) {
   return (
     <div className="flex flex-wrap items-center gap-1.5">
-      <Button size="sm" variant="primary" onClick={onOpen} aria-label={`Open result ${r.id}`}>Open result</Button>
+      <Button size="sm" variant="secondary" onClick={onOpen} aria-label={`Open result ${r.id}`}>Open result</Button>
       <a href={reportHtmlUrl(r.id)} target="_blank" rel="noreferrer" className={buttonClass('secondary', 'sm')} aria-label={`View HTML report ${r.id} (opens in a new tab)`} title="View HTML report (new tab)">
         <Icon name="external" size={14} /> HTML report
       </a>
@@ -110,7 +110,7 @@ function ResultCard({ r, index, strategies, onOpen }: { r: ReportSummary; index:
           <p className="num text-[11px] text-faint">Data {reportDataRange(r)} · id {r.id}</p>
         </div>
         <div className="flex items-center gap-2">
-          <Badge tone="primary">{REPORT_KIND_LABEL[r.kind]}</Badge>
+          <Badge tone="neutral">{REPORT_KIND_LABEL[r.kind]}</Badge>
           {r.warnings > 0 && <Badge tone="warn">{r.warnings} warning{r.warnings === 1 ? '' : 's'}</Badge>}
         </div>
       </div>
@@ -234,7 +234,7 @@ export function LibraryWorkspace({ active, navigate }: WorkspaceProps) {
                     type="button"
                     onClick={() => setF((p) => withoutFilter(p, c.key))}
                     aria-label={`Remove filter ${c.label}`}
-                    className="inline-flex items-center gap-1 rounded-full border border-primary/50 bg-primary/10 px-2.5 py-0.5 text-[11px] text-[#8DB8FF] transition-colors hover:bg-primary/20 focus-visible:outline-2 focus-visible:outline-primary"
+                    className="inline-flex items-center gap-1 rounded-full border border-primary/50 bg-primary/10 px-2.5 py-0.5 text-[11px] text-primary transition-colors hover:bg-primary/20 focus-visible:outline-2 focus-visible:outline-primary"
                   >
                     {c.label}
                     <span aria-hidden="true">×</span>

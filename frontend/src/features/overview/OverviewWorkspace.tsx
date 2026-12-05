@@ -28,7 +28,7 @@ const loadJobs = (s: AbortSignal) => api.researchJobs(s)
 const loadSessions = (s: AbortSignal) => paperApi.sessions(s)
 const loadStrategies = (s: AbortSignal) => api.strategies(s)
 
-const JOB_TONE: Record<JobStatus, BadgeTone> = { queued: 'neutral', running: 'primary', completed: 'up', failed: 'down', cancelled: 'neutral' }
+const JOB_TONE: Record<JobStatus, BadgeTone> = { queued: 'neutral', running: 'info', completed: 'up', failed: 'down', cancelled: 'neutral' }
 /** "Optimize · EMA Crossover · H4" using the API's strategy names (falls back to a tidy id). */
 function researchTitle(rp: ReportSummary, strategies: StrategyInfo[] | null): string {
   return `${rp.kind === 'optimize' ? 'Optimize' : 'Walk-forward'} · ${strategyLabel(rp.strategy_id, strategies)} · ${rp.timeframe}`
@@ -86,7 +86,7 @@ function DataStatus({ r, retry }: { r: Resource<DatasetInfo>; retry: () => void 
 /** Small inline mark echoing the coin's emblem (octagonal ring with a cutting tail). Decorative. */
 function QMark() {
   return (
-    <svg viewBox="-12 -12 24 24" width="18" height="18" aria-hidden="true" className="shrink-0 text-gold">
+    <svg viewBox="-12 -12 24 24" width="18" height="18" aria-hidden="true" className="shrink-0 text-primary">
       <polygon points="4.8,-11.6 11.6,-4.8 11.6,4.8 4.8,11.6 -4.8,11.6 -11.6,4.8 -11.6,-4.8 -4.8,-11.6" transform="scale(0.72)" fill="none" stroke="currentColor" strokeWidth="2.4" />
       <line x1="2.4" y1="2.4" x2="10.5" y2="10.5" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" />
     </svg>
@@ -98,11 +98,11 @@ function Hero({ active, dataset, children }: { active: boolean; dataset: Resourc
   const last = dataset.status === 'ready' ? lastCandleIso(dataset.data) : null
   const pending = dataset.status === 'error' ? 'unavailable' : '…'
   return (
-    <section aria-labelledby="overview-title" className="gq-reveal relative isolate overflow-hidden rounded-lg border border-line bg-[#0A1322] shadow-raise">
-      <div className="gq-hairline-gold absolute inset-x-0 top-0 z-10" aria-hidden="true" />
+    <section aria-labelledby="overview-title" className="gq-reveal relative isolate overflow-hidden rounded-lg border border-line bg-hero shadow-raise">
+      <div className="gq-hairline absolute inset-x-0 top-0 z-10" aria-hidden="true" />
       <div className="grid lg:min-h-[440px] lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] 2xl:min-h-[480px]">
         <div className="relative order-2 flex flex-col justify-center gap-6 px-5 py-7 sm:px-8 sm:py-9 lg:order-1 lg:py-10 lg:pl-10 xl:pl-12">
-          <p className="flex items-center gap-2 text-[13px] font-medium text-gold-hi/90"><QMark />Research lab for gold, XAU/USD</p>
+          <p className="flex items-center gap-2 text-[13px] font-medium text-champagne"><QMark />Research lab for gold, XAU/USD</p>
           <div>
             <h2 id="overview-title" className="text-[34px] font-semibold leading-[1.04] tracking-[-0.03em] text-text sm:text-[44px] xl:text-[52px]">Markets. Decoded.</h2>
             <p className="mt-4 max-w-[52ch] text-[14px] leading-7 text-muted sm:text-[15px]">
@@ -148,10 +148,10 @@ function ActionCard({ icon, title, description, cta, onClick, emphasis, i }: { i
       className="gq-reveal group relative flex min-h-[150px] flex-col items-start gap-2 bg-surface p-5 text-left transition-colors duration-150 hover:bg-surface-2 gq-inset-focus"
     >
       <span aria-hidden="true" className={`absolute inset-x-0 top-0 h-0.5 origin-left bg-primary transition-transform duration-200 ease-out ${emphasis ? 'scale-x-100' : 'scale-x-0 group-hover:scale-x-100 group-focus-visible:scale-x-100'}`} />
-      <span className={`mb-1 inline-flex size-9 items-center justify-center rounded-md border transition-colors ${emphasis ? 'border-primary-strong bg-primary-strong text-white' : 'border-line-strong bg-bg/60 text-primary group-hover:border-primary/60'}`}><Icon name={icon} size={17} /></span>
+      <span className={`mb-1 inline-flex size-9 items-center justify-center rounded-md border transition-colors ${emphasis ? 'border-primary-strong bg-primary-strong text-on-primary' : 'border-line-strong bg-bg/60 text-primary group-hover:border-primary/60'}`}><Icon name={icon} size={17} /></span>
       <span className="text-[15px] font-semibold text-text">{title}</span>
       <span id={descId} className="text-[13px] leading-5 text-muted">{description}</span>
-      <span className="mt-auto pt-2 text-[13px] font-medium text-primary group-hover:underline group-hover:underline-offset-4">{cta}</span>
+      <span className={`mt-auto pt-2 text-[13px] font-medium group-hover:underline group-hover:underline-offset-4 ${emphasis ? 'text-primary' : 'text-champagne/90 group-hover:text-primary'}`}>{cta}</span>
     </button>
   )
 }
@@ -170,9 +170,9 @@ export function OverviewWorkspace({ active, navigate }: WorkspaceProps) {
       <div className="mx-auto flex w-full max-w-7xl flex-col gap-4 p-3 sm:p-5">
         <Hero active={active} dataset={dataset.state}>
           {resumable ? (
-            <Button variant="gold" size="lg" icon="paper" onClick={() => navigate('paper', { type: 'resume-paper-session', id: resumable.id })}>Resume “{resumable.name}”</Button>
+            <Button variant="primary" size="lg" icon="paper" onClick={() => navigate('paper', { type: 'resume-paper-session', id: resumable.id })}>Resume “{resumable.name}”</Button>
           ) : (
-            <Button variant="gold" size="lg" icon="terminal" onClick={() => navigate('terminal')}>Open the terminal</Button>
+            <Button variant="primary" size="lg" icon="terminal" onClick={() => navigate('terminal')}>Open the terminal</Button>
           )}
           <Button size="lg" icon="library" onClick={() => navigate('library')}>Research Library</Button>
         </Hero>

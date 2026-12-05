@@ -73,7 +73,7 @@ function Selection({ r, resultId, full }: { r: OptimizeResult; resultId: string;
       <Section title="Selected configuration" aside={<Badge>selected</Badge>}>
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <span className="font-medium text-text">{sel.strategy.id}</span>
-          <span className="num rounded-md border border-primary/40 bg-primary/10 px-2 py-0.5 text-[#8DB8FF]">{formatParams(sel.params)}</span>
+          <span className="num rounded-md border border-primary/40 bg-primary/10 px-2 py-0.5 text-primary">{formatParams(sel.params)}</span>
           <span className="text-faint">train rank #{sel.train_rank}</span>
         </div>
       </Section>

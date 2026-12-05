@@ -63,7 +63,7 @@ export function ReplayControls({
         <div className="flex flex-col gap-1">
           <span className={label}>Replay</span>
           {replay.playing ? (
-            <button type="button" onClick={onPause} aria-pressed className={`${btn} border-primary bg-primary-strong text-white hover:bg-primary-strong/90`}>
+            <button type="button" onClick={onPause} aria-pressed className={`${btn} border-primary bg-primary-strong text-on-primary hover:bg-primary-hover`}>
               <span aria-hidden="true" className="flex gap-0.5">
                 <span className="h-3 w-1 rounded-sm bg-white" />
                 <span className="h-3 w-1 rounded-sm bg-white" />
@@ -71,7 +71,7 @@ export function ReplayControls({
               Pause
             </button>
           ) : (
-            <button type="button" onClick={onPlay} disabled={!canPlay} className={`${btn} border-primary bg-primary-strong text-white hover:bg-primary-strong/90`}>
+            <button type="button" onClick={onPlay} disabled={!canPlay} className={`${btn} border-primary bg-primary-strong text-on-primary hover:bg-primary-hover`}>
               <span aria-hidden="true" className="inline-block size-0 border-y-[6px] border-l-[10px] border-y-transparent border-l-white" />
               Play
             </button>
@@ -168,14 +168,14 @@ export function AccountPanel({ account, status }: { account: PaperAccount; statu
 const INITIAL_ORDER: OrderForm = { side: 'buy', lots: '0.10', stopLoss: '', takeProfit: '' }
 
 const FEEDBACK_STYLE: Record<OrderFeedback['kind'], string> = {
-  pending: 'border-primary/50 bg-primary/10',
+  pending: 'border-info/50 bg-info/10',
   filled: 'border-up/50 bg-up/10',
   rejected: 'border-down/60 bg-down/10',
   cancelled: 'border-line-strong bg-surface-2',
   error: 'border-down/60 bg-down/10',
 }
 const FEEDBACK_BADGE: Record<OrderFeedback['kind'], string> = {
-  pending: 'bg-primary-strong text-white',
+  pending: 'bg-info text-bg',
   filled: 'bg-up text-bg',
   rejected: 'bg-down text-bg',
   cancelled: 'bg-line-strong text-text',
@@ -338,7 +338,7 @@ export function PendingOrders({ orders, onCancel }: { orders: readonly PaperOrde
       ) : (
         <ul className="flex flex-col gap-1.5">
           {orders.map((o) => (
-            <li key={o.id} className="flex flex-wrap items-center gap-2 rounded border border-primary/30 bg-primary/5 px-2.5 py-1.5 text-xs">
+            <li key={o.id} className="flex flex-wrap items-center gap-2 rounded border border-info/30 bg-info/5 px-2.5 py-1.5 text-xs">
               <Badge>pending</Badge>
               <span className="num text-text">
                 #{o.id} {o.type === 'close' ? `Close position #${o.position_id}` : `${o.side === 'buy' ? 'Buy' : 'Sell'} ${o.lots} lots`}

@@ -3,9 +3,9 @@ import { Icon, type IconName } from './Icon'
 
 export type BannerTone = 'info' | 'warn' | 'danger'
 const STYLE: Record<BannerTone, { box: string; icon: IconName; color: string }> = {
-  info: { box: 'border-primary/40 bg-primary/10', icon: 'info', color: 'text-[#8DB8FF]' },
+  info: { box: 'border-info/40 bg-info/10', icon: 'info', color: 'text-info-soft' },
   warn: { box: 'border-warn/40 bg-warn/10', icon: 'warning', color: 'text-warn' },
-  danger: { box: 'border-down/50 bg-down/10', icon: 'danger', color: 'text-[#F87171]' },
+  danger: { box: 'border-down/50 bg-down/10', icon: 'danger', color: 'text-down-soft' },
 }
 
 /** Inline notice. danger => role=alert, others => role=note. */

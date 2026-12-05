@@ -12,7 +12,7 @@ import { THEME } from '../../lib/theme'
 export function PaperEquity({ points }: { points: readonly PaperEquityPoint[] }) {
   const series = useMemo<LineSpec[]>(
     () => [
-      { label: 'Equity', color: THEME.primary, points: points.map((p) => ({ t: p.t, equity: p.equity })) },
+      { label: 'Equity', color: THEME.info, points: points.map((p) => ({ t: p.t, equity: p.equity })) },
       { label: 'Balance', color: THEME.series[3], points: points.map((p) => ({ t: p.t, equity: p.balance })) },
     ],
     [points],

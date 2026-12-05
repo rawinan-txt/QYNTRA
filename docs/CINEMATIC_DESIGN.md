@@ -13,6 +13,8 @@ A calm financial command center. Depth comes from layering (a darker obsidian ba
 | Static fallbacks and reduced-motion parity | Effects that need WebGL to understand the page |
 
 ## 2. Tokens (`frontend/src/index.css`, mirrored in `src/lib/theme.ts`)
+> **Superseded on 2026-12-05 by Obsidian Champagne.** Current values and contrast are in `docs/DESIGN_SYSTEM.md`. The table below is the historical Cinematic Balanced palette.
+
 | Token | Value | Contrast | Role |
 |---|---|---|---|
 | `bg` | `#070D18` | — | Obsidian background. Two very faint static radial tints (blue top-right, violet bottom-left). |
@@ -92,7 +94,7 @@ No text, no currency or crypto symbol, no third-party logo.
 
 **Fallback (`CoinFallback.tsx`).** The same coin as inline SVG (gradients, rim, beads, ticks, emblem) in a fixed three-quarter pose. It is shown while the chunk loads, without `OffscreenCanvas`, when WebGL is unavailable or software-only (`failIfMajorPerformanceCaveat`), and after context loss.
 
-**Gold is scoped to this hero.** It appears in the `gold`, `gold-hi` and `gold-deep` tokens, the gold CTA (`Button variant="gold"`, dark ink at ≥ 9:1), the gold hairline and the hero glow. It never marks P&L, warnings or chart series, and amber `warn` keeps its meaning.
+**Gold across the app.** Since Obsidian Champagne, the app accent itself is champagne (`primary`, see `docs/DESIGN_SYSTEM.md`), so the hero CTA is a normal `Button variant="primary"`. The metal shades `gold`, `gold-hi` and `gold-deep` stay limited to the coin stage glow and the SVG fallback. Gold never marks P&L, warnings or chart series, and amber `warn` keeps its meaning.
 
 ## 5. Performance budgets
 Measured with `scratchpad/e2e/perf.mjs`: production build, headless Edge at 1440×900, 4 s of idle rAF sampling per workspace.

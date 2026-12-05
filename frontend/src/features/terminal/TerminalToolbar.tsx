@@ -121,12 +121,12 @@ export function TerminalToolbar({
         className={`flex min-h-8 items-center gap-1.5 rounded-md border px-3.5 py-1 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-primary sm:ml-auto ${
           backtestOpen
             ? 'border-primary bg-primary/15 text-primary'
-            : 'border-primary-strong bg-primary-strong text-white hover:bg-primary-strong/90'
+            : 'border-primary-strong bg-primary-strong text-on-primary hover:bg-primary-hover'
         }`}
       >
         Backtest
         <kbd aria-hidden="true" className="num rounded border border-white/25 px-1 text-[10px] font-normal opacity-80">B</kbd>
-        {hasResult && <span className="size-1.5 rounded-full bg-cyan" role="img" aria-label="results available" />}
+        {hasResult && <span className="size-1.5 rounded-full bg-primary" role="img" aria-label="results available" />}
       </button>
     </div>
   )

@@ -78,7 +78,7 @@ export default function App() {
 
   return (
     <div className="flex h-full flex-col">
-      <a href="#main" onClick={(e) => { e.preventDefault(); main.current?.focus() }} className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-[200] focus:rounded-md focus:bg-primary-strong focus:px-3 focus:py-2 focus:text-sm focus:text-white">
+      <a href="#main" onClick={(e) => { e.preventDefault(); main.current?.focus() }} className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-[200] focus:rounded-md focus:bg-primary-strong focus:px-3 focus:py-2 focus:text-sm focus:text-on-primary">
         Skip to content
       </a>
       <TopBar active={state.active} onMenu={() => setDrawer(true)} />

@@ -1,23 +1,32 @@
 @import "tailwindcss";
 
 @theme {
-  /* Cinematic Balanced palette. Mirrored for canvas charts in src/lib/theme.ts. Contrast notes in docs/CINEMATIC_DESIGN.md. */
-  --color-bg: #070d18;
-  --color-surface: #101b2d;
-  --color-surface-2: #14223a;
-  --color-line: #1f2e47;
-  --color-line-strong: #2c3e5e;
-  --color-text: #edf4ff;
-  --color-muted: #94a3b8;
-  --color-faint: #8a9bb4;
-  --color-primary: #4f8cff;        /* accents, selection, focus, links */
-  --color-primary-strong: #2f6feb; /* solid fills behind white text (4.57:1) */
-  --color-cyan: #38d9e6;           /* decorative accent and categorical series only */
-  --color-violet: #a78bfa;         /* decorative accent and categorical series only */
-  --color-up: #22c55e;
-  --color-down: #f25b5b;           /* UI loss text (>= 4.87:1 on all surfaces); candles keep #EF4444 */
-  --color-warn: #f59e0b;
-  /* Gold: Overview hero only (coin, hero CTA, hero glow). Never used for P&L, warnings or chart series. */
+  /* Obsidian Champagne palette. Mirrored for canvas charts in src/lib/theme.ts. Contrast table in docs/DESIGN_SYSTEM.md. */
+  --color-bg: #080d16;             /* obsidian */
+  --color-surface: #141b28;
+  --color-surface-2: #1b2433;      /* elevated, hover */
+  --color-hero: #0b111c;           /* Overview hero stage, between bg and surface */
+  --color-line: #293241;
+  --color-line-strong: #3a475c;
+  --color-field: #6b778c;          /* input boundaries: >= 3:1 on bg, surface and surface-2 (WCAG 1.4.11) */
+  --color-text: #e9eef5;
+  --color-muted: #9aa6b8;
+  --color-faint: #8e9aad;
+  --color-champagne: #f1e7d2;      /* brand highlight text (active navigation label) */
+  --color-primary: #d8b56a;        /* champagne gold: brand, selection, primary interaction, focus */
+  --color-primary-hover: #e5c783;
+  --color-primary-strong: #d8b56a; /* solid fills; always paired with on-primary ink */
+  --color-primary-active: #c9a458;
+  --color-on-primary: #17110a;     /* ink on gold fills (>= 7.9:1 on every gold state) */
+  --color-info: #7da9d8;           /* neutral information, pending and running states; never brand or P&L */
+  --color-info-soft: #a9c8ea;      /* info text on info-tinted backgrounds */
+  --color-cyan: #38d9e6;           /* categorical series only */
+  --color-violet: #a78bfa;         /* categorical series only */
+  --color-up: #22c55e;             /* profit, up candles, Buy */
+  --color-down: #f25b5b;           /* loss text, Sell, destructive (>= 4.77:1 on all surfaces); candles keep #EF4444 */
+  --color-down-soft: #f87171;      /* danger text on red-tinted backgrounds */
+  --color-warn: #f59e0b;           /* warnings: always with an icon or "Warning" label, never decorative */
+  /* Gold metal shades: Overview coin stage and fallback only. */
   --color-gold: #d4af5f;
   --color-gold-hi: #f3d894;
   --color-gold-deep: #8a6420;
@@ -49,7 +58,7 @@
   --shadow-card: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 1px 2px rgb(0 0 0 / 0.4);
   --shadow-raise: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 10px 30px -12px rgb(0 0 0 / 0.7);
   --shadow-pop: 0 1px 0 rgb(255 255 255 / 0.05) inset, 0 18px 48px -12px rgb(0 0 0 / 0.75);
-  --shadow-glow: 0 0 0 1px rgb(79 140 255 / 0.35), 0 8px 28px -10px rgb(79 140 255 / 0.45);
+  --shadow-glow: 0 0 0 1px rgb(216 181 106 / 0.35), 0 8px 28px -10px rgb(216 181 106 / 0.35);
 }
 
 html, body, #root { height: 100%; }
@@ -57,8 +66,8 @@ body {
   margin: 0;
   /* Static, very low-contrast depth; no animation. */
   background:
-    radial-gradient(1200px 600px at 85% -10%, rgb(79 140 255 / 0.07), transparent 60%),
-    radial-gradient(900px 500px at -10% 110%, rgb(167 139 250 / 0.05), transparent 60%),
+    radial-gradient(1200px 600px at 85% -10%, rgb(216 181 106 / 0.055), transparent 60%),
+    radial-gradient(900px 500px at -10% 110%, rgb(125 169 216 / 0.04), transparent 60%),
     var(--color-bg);
   color: var(--color-text);
   font-family: var(--font-sans);
@@ -105,12 +114,11 @@ body {
 .gq-collapse[data-open="true"] { grid-template-rows: 1fr; }
 .gq-collapse > * { min-height: 0; overflow: hidden; }
 /* Hairline accent used on hero and selected cards. */
-.gq-hairline-gold { background-image: linear-gradient(90deg, transparent, rgb(212 175 95 / 0.55), rgb(243 216 148 / 0.4), transparent); height: 1px; }
 /* Coin canvas entrance: one orchestrated reveal; reduced motion shows the final state immediately. */
 @keyframes gq-coin-in { from { opacity: 0; transform: scale(0.97) } to { opacity: 1; transform: none } }
 .gq-coin-canvas { animation: gq-coin-in 900ms var(--ease-out) both; }
 @media (prefers-reduced-motion: reduce) { .gq-coin-canvas { animation: none } }
-.gq-hairline { background-image: linear-gradient(90deg, transparent, rgb(79 140 255 / 0.55), rgb(56 217 230 / 0.45), transparent); height: 1px; }
+.gq-hairline { background-image: linear-gradient(90deg, transparent, rgb(216 181 106 / 0.5), rgb(241 231 210 / 0.35), transparent); height: 1px; }
 
 @media (prefers-reduced-motion: reduce) {
   .spinner { animation: none }
@@ -119,5 +127,5 @@ body {
   .gq-interactive:hover, .gq-interactive:active { transform: none; }
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
 }
-select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 9l7 7 7-7'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 0.5rem center; }
+select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239aa6b8' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 9l7 7 7-7'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 0.5rem center; }
 main:focus-visible { outline: none; }

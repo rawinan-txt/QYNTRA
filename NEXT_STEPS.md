@@ -46,9 +46,15 @@
 3. The main bundle is 428 kB (136 kB gzip), mostly lightweight-charts; Research and Paper load lazily.
 
 ## Rebrand follow-ups (QYNTRA)
-1. `docs/screenshots/paper.png`, `paper-confirm.png`, `research-optimize.png` and `research-walkforward.png` still show the old "GoldQuant Lab" header. Recapturing them needs a QA paper session (or a holdout-touching research run), so they were left unchanged.
+1. `docs/screenshots/paper-confirm.png` and `research-optimize.png` still show the old "GoldQuant Lab" header and pre-Obsidian-Champagne colours (`paper.png` and `research-walkforward.png` were recaptured read-only on 2026-12-05). Recapturing them needs a new QA paper order or a holdout-touching optimization view.
 2. Internal identifiers keep the old name for compatibility (`goldquant` package, `GOLDQUANT_*` env vars). Rename only with a deliberate, tested migration.
 3. The old folder `<projects>\goldquant-lab` is still on disk as a backup. Delete it manually once you no longer need it.
 
 ## Public portfolio note
 Never host the dataset publicly. A public demo should use screenshots or video, or require viewers to run ingestion locally.
+
+## Obsidian Champagne follow-ups
+1. The HTML research report (generated server-side) still uses its own print styling. It was intentionally left unchanged because it is backend output.
+2. Disabled gold buttons (40–45 % opacity) read as muted bronze. They are WCAG-exempt and legible, but a dedicated disabled token could look cleaner.
+3. Only Edge (Chromium) was checked visually. Firefox and Safari form-control rendering (date inputs, checkbox accent) is untested.
+

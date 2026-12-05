@@ -1,12 +1,13 @@
 import type { ReactNode } from 'react'
 
-export type BadgeTone = 'neutral' | 'primary' | 'up' | 'down' | 'warn'
+export type BadgeTone = 'neutral' | 'primary' | 'info' | 'up' | 'down' | 'warn'
 
 const TONE: Record<BadgeTone, string> = {
   neutral: 'border-line-strong text-muted',
-  primary: 'border-primary/50 bg-primary/10 text-[#8DB8FF]',
+  primary: 'border-primary/50 bg-primary/10 text-primary', // selection / brand only
+  info: 'border-info/45 bg-info/10 text-info-soft', // pending, running, neutral information
   up: 'border-up/40 bg-up/10 text-up',
-  down: 'border-down/40 bg-down/10 text-[#F87171]',
+  down: 'border-down/40 bg-down/10 text-down-soft',
   warn: 'border-warn/40 bg-warn/10 text-warn',
 }
 

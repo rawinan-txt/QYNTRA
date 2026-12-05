@@ -44,7 +44,7 @@ function HeatmapImpl({ candidates, params, objectiveLabel }: Props) {
       <div className="flex flex-wrap items-end gap-3 text-xs">
         <label className="flex flex-col gap-1">
           <span className="text-muted">X axis</span>
-          <select value={x} onChange={(e) => setX(e.target.value)} className="h-8 rounded-md border border-line-strong bg-bg px-2 pr-7 text-xs text-text">
+          <select value={x} onChange={(e) => setX(e.target.value)} className="h-8 rounded-md border border-field bg-bg px-2 pr-7 text-xs text-text">
             {params.map((p) => (
               <option key={p} value={p}>{p}</option>
             ))}
@@ -52,7 +52,7 @@ function HeatmapImpl({ candidates, params, objectiveLabel }: Props) {
         </label>
         <label className="flex flex-col gap-1">
           <span className="text-muted">Y axis</span>
-          <select value={y} onChange={(e) => setY(e.target.value)} className="h-8 rounded-md border border-line-strong bg-bg px-2 pr-7 text-xs text-text">
+          <select value={y} onChange={(e) => setY(e.target.value)} className="h-8 rounded-md border border-field bg-bg px-2 pr-7 text-xs text-text">
             <option value="">(none)</option>
             {params.filter((p) => p !== x).map((p) => (
               <option key={p} value={p}>{p}</option>

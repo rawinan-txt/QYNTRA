@@ -45,7 +45,7 @@ function EquityChartImpl({ points }: Props) {
     equityRef.current = chart.addSeries(
       AreaSeries,
       {
-        lineColor: THEME.primary,
+        lineColor: THEME.info,
         topColor: 'rgba(59,130,246,0.28)',
         bottomColor: 'rgba(59,130,246,0.02)',
         lineWidth: 2,
@@ -87,7 +87,7 @@ function EquityChartImpl({ points }: Props) {
     <div className="flex h-full min-h-48 w-full flex-col">
       <ul className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-0.5 border-b border-line bg-surface px-3 py-1.5 text-[11px] text-muted" aria-label="Chart legend">
         <li className="flex items-center gap-1.5">
-          <span className="h-0.5 w-4 rounded" style={{ background: THEME.primary }} aria-hidden="true" />
+          <span className="h-0.5 w-4 rounded" style={{ background: THEME.info }} aria-hidden="true" />
           Equity (USD), top pane
         </li>
         <li className="flex items-center gap-1.5">

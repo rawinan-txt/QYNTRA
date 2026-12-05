@@ -38,7 +38,7 @@ export function NavList({ active, onNavigate, collapsed = false, touch = false }
                 onNavigate(w)
               }}
               className={`flex items-center gap-3 rounded-md border-l-2 px-3 text-[13px] font-medium transition-colors ${touch ? 'h-11' : 'h-9'} ${collapsed ? 'justify-center px-0' : ''} ${
-                current ? 'border-primary bg-gradient-to-r from-primary/15 to-primary/[0.03] text-text shadow-[inset_0_1px_0_rgb(255_255_255/0.04)]' : 'border-transparent text-muted hover:bg-surface-2 hover:text-text'
+                current ? 'border-primary bg-primary/10 text-champagne shadow-[inset_0_1px_0_rgb(255_255_255/0.04)]' : 'border-transparent text-muted hover:bg-surface-2 hover:text-text'
               }`}
             >
               <Icon name={WORKSPACE_ICON[w]} size={18} className={current ? 'text-primary' : ''} />

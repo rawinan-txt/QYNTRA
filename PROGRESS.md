@@ -141,3 +141,30 @@
   - All five workspaces load. There are zero `/ohlc` requests while Paper is visible, and the user's paper sessions are listed and unmodified (read-only checks only).
   - Measurements are in `docs/CINEMATIC_DESIGN.md` §7.
 
+## 2026-12-05 — Obsidian Champagne design system
+- **Skills:** the already-installed `frontend-design` (design plan and restraint review) and `webapp-testing` (Playwright QA). Nothing new was installed.
+- **Tokens first:**
+  - `index.css` and `theme.ts` moved to obsidian neutrals with champagne `primary` (fills, hover, pressed) and `on-primary` ink.
+  - New tokens: `champagne`, `info`/`info-soft`, `down-soft`, `field` and `hero`.
+  - The body tint, hairline and `glow` are now warm.
+  - The token names were kept, so about 75 usages followed without a global replace.
+- **Targeted component changes:**
+  - Every white-on-fill spot now uses dark ink.
+  - The hardcoded light-blue and red text hexes became tokens.
+  - Info banners, running jobs and pending orders use blue `info`, not gold.
+  - The Badge gained an `info` tone; Library kind badges are neutral.
+  - Row actions (Library "Open result", finished paper sessions) are secondary, so gold stays one primary action per view.
+  - Secondary quick-action links are champagne.
+  - The `gold` button variant was folded into `primary`.
+  - Inputs got a ≥ 3:1 boundary.
+  - Non-P&L chart lines (backtest equity, paper equity, paper entry level, the train series) moved from bright blue to `info` blue.
+- **Unchanged:** candles, markers, up/down, Buy/Sell, amber warnings, red danger, the categorical series identities, the WebGL coin, and all calculations, APIs, data and sessions.
+- **QA:**
+  - 184 backend and 280 frontend tests pass; lint and build are clean (main JS 89.52 kB gzip, was 89.60; CSS 9.47 kB, was 9.80).
+  - Headless Edge across all five workspaces at 375/768/1280/1920: no console, HTTP or external errors, no overflow, zero `/ohlc` requests while Paper is visible.
+  - Coin: it animates, pauses outside Overview, renders a still frame under reduced motion and the SVG fallback with `--disable-gpu`; p95 16.9 ms.
+  - Keyboard: the tab order is intact and every focus ring is champagne (9.9:1).
+  - The user's paper session was viewed with a network guard that aborts any non-GET request. None was attempted.
+  - Contrast table: `docs/DESIGN_SYSTEM.md`.
+- **Screenshots refreshed:** overview, overview-mobile, overview-fallback, terminal, backtest, mobile, library, research-walkforward and paper. This also clears the old "GoldQuant Lab" header from `paper.png` and `research-walkforward.png`.
+
