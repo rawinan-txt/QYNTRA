@@ -14,6 +14,7 @@ The design system is built on the existing stack: Tailwind v4 `@theme` tokens in
 | `primary` / `primary-strong` | `#3B82F6` / `#2563EB` | Actions, selection, focus ring |
 | `up` / `down` | `#22C55E` / `#EF4444` | Profit/loss and up/down candles **only** |
 | `warn` | `#F59E0B` | Warnings, simulated-account notices, margin call |
+| `gold` / `gold-hi` / `gold-deep` | `#D4AF5F` / `#F3D894` / `#8A6420` | Overview hero only: coin, gold CTA, hairline and glow. Never P&L, warnings or chart series. |
 
 Rules:
 - One meaning per colour. Primary never signals a warning, and up/down never decorate anything that isn't P&L or price direction.

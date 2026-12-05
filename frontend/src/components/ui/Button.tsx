@@ -1,7 +1,7 @@
 import type { ButtonHTMLAttributes } from 'react'
 import { Icon, type IconName } from './Icon'
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger'
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'gold'
 export type ButtonSize = 'sm' | 'md' | 'lg'
 
 const VARIANT: Record<ButtonVariant, string> = {
@@ -10,6 +10,8 @@ const VARIANT: Record<ButtonVariant, string> = {
   secondary: 'border-line-strong bg-surface-2 text-text hover:border-primary/70 hover:bg-surface',
   ghost: 'border-transparent bg-transparent text-muted hover:bg-surface-2 hover:text-text',
   danger: 'border-down/60 bg-transparent text-down hover:bg-down/10',
+  // Overview hero only. Dark ink on champagne gold (>= 9:1); hover brightens.
+  gold: 'border-gold-hi/70 bg-gradient-to-b from-gold-hi to-gold text-[#1A1205] shadow-[0_8px_24px_-12px_rgb(212_175_95/0.8)] hover:from-[#F8E3AE] hover:to-[#DDBA6C]',
 }
 const SIZE: Record<ButtonSize, string> = {
   sm: 'h-7 gap-1.5 px-2.5 text-xs',

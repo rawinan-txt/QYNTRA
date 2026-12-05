@@ -17,6 +17,10 @@
   --color-up: #22c55e;
   --color-down: #f25b5b;           /* UI loss text (>= 4.87:1 on all surfaces); candles keep #EF4444 */
   --color-warn: #f59e0b;
+  /* Gold: Overview hero only (coin, hero CTA, hero glow). Never used for P&L, warnings or chart series. */
+  --color-gold: #d4af5f;
+  --color-gold-hi: #f3d894;
+  --color-gold-deep: #8a6420;
 
   /* Motion system: durations and easing (see src/lib/motion.ts). */
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -64,6 +68,8 @@ body {
 }
 .num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 :focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+/* Controls inside clipped, joined panels (Overview quick actions): draw the focus ring inside the element. */
+.gq-inset-focus:focus-visible { outline-offset: -3px; }
 @keyframes shimmer { 0% { background-position: -200% 0 } 100% { background-position: 200% 0 } }
 .skeleton {
   background: linear-gradient(90deg, var(--color-surface) 25%, var(--color-surface-2) 50%, var(--color-surface) 75%);
@@ -99,6 +105,11 @@ body {
 .gq-collapse[data-open="true"] { grid-template-rows: 1fr; }
 .gq-collapse > * { min-height: 0; overflow: hidden; }
 /* Hairline accent used on hero and selected cards. */
+.gq-hairline-gold { background-image: linear-gradient(90deg, transparent, rgb(212 175 95 / 0.55), rgb(243 216 148 / 0.4), transparent); height: 1px; }
+/* Coin canvas entrance: one orchestrated reveal; reduced motion shows the final state immediately. */
+@keyframes gq-coin-in { from { opacity: 0; transform: scale(0.97) } to { opacity: 1; transform: none } }
+.gq-coin-canvas { animation: gq-coin-in 900ms var(--ease-out) both; }
+@media (prefers-reduced-motion: reduce) { .gq-coin-canvas { animation: none } }
 .gq-hairline { background-image: linear-gradient(90deg, transparent, rgb(79 140 255 / 0.55), rgb(56 217 230 / 0.45), transparent); height: 1px; }
 
 @media (prefers-reduced-motion: reduce) {

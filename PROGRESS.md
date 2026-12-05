@@ -120,3 +120,24 @@
 - **Changed:** header, mobile drawer (with tagline), document titles (`<Workspace> · QYNTRA`), Overview hero ("Markets. Decoded."), HTML title/meta description, frontend package name `qyntra-frontend`, OpenAPI title, report disclaimer, report download filename `qyntra-report-{id}.*` (contract v1.5.1), README and docs. The overview, terminal, library, backtest and report screenshots were refreshed.
 - **Unchanged on purpose:** Python package `goldquant`, the `GOLDQUANT_*` env vars, API routes, DB schema, data paths, saved result ids, and all calculations and execution rules.
 - **QA from the new path:** 184 backend and 274 frontend tests pass; lint and build are clean. Headless Edge visited all five workspaces: QYNTRA brand and titles everywhere, no "GoldQuant" in the UI, hero animating on Overview (paused elsewhere), zero console, HTTP and external errors, zero `/ohlc` requests while Paper was visible, no overflow at 1440 px or 390 px. Read-only API check on the user's session: no candle, trade, event or equity point beyond the cursor. The backtest rerun reproduced 113 trades and +38.40 %.
+
+## 2026-12-05 — Golden Particle Core and Overview refinement
+- **Skills:** `frontend-design` (already installed) and Anthropic's `webapp-testing` (installed at user scope after reading `SKILL.md` and auditing its script). See `docs/SKILLS_USED.md`.
+- **Hero:** the torus-knot particle field became a 3D gold coin, still raw WebGL1 in the existing worker with no new dependency.
+  - Lathe geometry with a raised rim, beveled edge and real thickness.
+  - Per-pixel engraving: an original octagonal "Q" emblem, beads, dial ticks, reeded edge and a guilloché back.
+  - Proof finish (mirror field, frosted relief) with GGX lighting against a procedural studio environment.
+  - An occluded gold-dust orbit with short trails, pointer tilt, and a hover brightening.
+  - Quality tiers with an adaptive downgrade, and an SVG coin fallback. Details are in `docs/CINEMATIC_DESIGN.md` §4.
+- **Overview UI:**
+  - A larger hero (440–480 px on desktop): a 34–52 px headline, plain-language copy, and a gold primary CTA.
+  - Data facts moved below the actions.
+  - Quick actions became one joined panel, with explicit action labels in place of arrows.
+  - Inset focus rings: a global unlayered `:focus-visible` rule had pushed the outline outside the clipped panel.
+- **QA:**
+  - 184 backend and 280 frontend tests pass (10 new tests for coin math and geometry); lint and build are clean.
+  - Headless Edge at 375/768/1280/1920: coin rendered, no overflow, no console errors, no external requests.
+  - Reduced motion gives a still frame; `--disable-gpu` gives the SVG fallback; the hero pauses outside Overview; pointer tilt was verified.
+  - All five workspaces load. There are zero `/ohlc` requests while Paper is visible, and the user's paper sessions are listed and unmodified (read-only checks only).
+  - Measurements are in `docs/CINEMATIC_DESIGN.md` §7.
+

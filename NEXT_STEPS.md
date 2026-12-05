@@ -32,6 +32,7 @@
 2. The hero needs `OffscreenCanvas` in a worker. Older browsers get the static SVG fallback rather than a main-thread renderer.
 3. A new optimization run was deliberately not part of QA, because every run re-evaluates the final holdout. Optimization views were verified on saved results.
 4. Still no DOM-level component tests. Motion and order-acknowledgement behaviour are covered by pure helpers plus browser checks.
+5. Golden coin: the low quality tier and the adaptive downgrade are covered by unit tests only; no low-end device was available. At steep tilts the engraved relief can shimmer slightly (per-pixel normals, no supersampling). The first WebGL init on a cold GPU process takes about 2 s in the worker; the SVG coin covers that time.
 
 ## UX overhaul follow-ups
 1. No DOM-level component tests: the Vitest environment is `node`, and jsdom would be a new dependency. Dialog, drawer and tab behaviour is covered by pure helpers plus browser checks.
