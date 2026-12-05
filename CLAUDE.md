@@ -1,6 +1,8 @@
-# GoldQuant Lab — Rules for Claude Code
+# QYNTRA — Rules for Claude Code
 
-GoldQuant Lab is a **strictly personal, non-commercial portfolio project**: XAU/USD quantitative research and **historical** paper trading. No real-money trading, ever.
+QYNTRA is a **strictly personal, non-commercial portfolio project**: XAU/USD quantitative research and **historical** paper trading. No real-money trading, ever.
+
+Brand: **QYNTRA** — *Markets. Decoded.* (formerly GoldQuant Lab). Internal identifiers keep the old name for compatibility: Python package `goldquant`, `GOLDQUANT_*` env vars, API routes, data paths. Do not rename them.
 
 ## PERMANENT CONSTRAINT — ABSOLUTE BUDGET: 0 THB ($0 USD)
 

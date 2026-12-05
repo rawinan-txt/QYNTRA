@@ -1,6 +1,6 @@
-# Case Study: GoldQuant Lab
+# Case Study: QYNTRA
 
-> GoldQuant Lab is a personal, non-commercial portfolio project on historical XAU/USD data. It places no real orders, shows no live prices and offers no investment advice. No result below shows that any strategy is profitable or reliable.
+> QYNTRA is a personal, non-commercial portfolio project on historical XAU/USD data. It places no real orders, shows no live prices and offers no investment advice. No result below shows that any strategy is profitable or reliable.
 
 ## Problem
 

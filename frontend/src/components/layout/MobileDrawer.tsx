@@ -14,7 +14,7 @@ export function MobileDrawer({ open, active, onNavigate, onClose }: { open: bool
       <div className="absolute inset-0 bg-black/60" aria-hidden="true" onClick={onClose} />
       <div ref={ref} role="dialog" aria-modal="true" aria-label="Navigation" tabIndex={-1} className="absolute inset-y-0 left-0 flex w-64 max-w-[85vw] flex-col border-r border-line-strong bg-surface shadow-pop">
         <div className="flex h-12 items-center justify-between border-b border-line px-3">
-          <span className="text-[15px] font-semibold text-text">GoldQuant Lab</span>
+          <span className="flex flex-col leading-tight"><span className="text-[15px] font-semibold tracking-tight text-text">QYNTRA</span><span className="text-[11px] text-faint">Markets. Decoded.</span></span>
           <IconButton icon="close" label="Close navigation" onClick={onClose} />
         </div>
         <nav aria-label="Workspaces" className="min-h-0 flex-1 overflow-y-auto p-2">

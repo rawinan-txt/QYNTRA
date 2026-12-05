@@ -1,4 +1,4 @@
-# GoldQuant Lab — Design System
+# QYNTRA — Design System
 
 > The palette below was updated by the Cinematic Balanced layer: see `docs/CINEMATIC_DESIGN.md` for current token values, contrast notes, the motion system and the Overview hero. Components and layout rules here still apply.
 

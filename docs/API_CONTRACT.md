@@ -1,4 +1,4 @@
-# GoldQuant Lab — API Contract v1.5
+# QYNTRA — API Contract v1.5.1
 
 Owner: Lead Architect. Changes require Lead approval and a version note at the bottom.
 
@@ -379,10 +379,10 @@ Rules: `docs/REPORTS.md`. Reports are generated **on demand** from completed res
 The saved result as a **completed Job** (same shape as `GET /research/jobs/{id}`; `status = "completed"`, `progress.phase = "done"`, `started_at`/`finished_at`/`estimate` may be null). Lets the UI re-open past results after a restart with the existing result views.
 
 ### `GET /api/v1/research/reports/{id}/html` → `text/html`
-A self-contained, print-ready HTML report (inline CSS and inline SVG charts; no scripts, no external fonts, assets or CDNs). Print → "Save as PDF" in the browser gives the PDF. `?download=1` adds `Content-Disposition: attachment; filename="goldquant-report-{id}.html"`.
+A self-contained, print-ready HTML report (inline CSS and inline SVG charts; no scripts, no external fonts, assets or CDNs). Print → "Save as PDF" in the browser gives the PDF. `?download=1` adds `Content-Disposition: attachment; filename="qyntra-report-{id}.html"`.
 
 ### `GET /api/v1/research/reports/{id}/markdown` → `text/markdown; charset=utf-8`
-The same report as Markdown (tables, no charts). `?download=1` → attachment `goldquant-report-{id}.md`.
+The same report as Markdown (tables, no charts). `?download=1` → attachment `qyntra-report-{id}.md`.
 
 Errors: `REPORT_NOT_FOUND` (404).
 
@@ -438,3 +438,4 @@ Errors: `SESSION_NOT_FOUND` / `ORDER_NOT_FOUND` / `POSITION_NOT_FOUND` / `TRADE_
 - v1.3 (2026-12-03): research — `GET /research/config`, `POST/GET /research/jobs`, `GET/DELETE /research/jobs/{id}`; error codes `GRID_TOO_LARGE`, `RESEARCH_BUSY`, `JOB_NOT_FOUND`, job error `BUDGET_EXCEEDED`. Methodology in `docs/RESEARCH.md`. CORS adds DELETE.
 - v1.4 (2026-12-04): historical paper trading — `/api/v1/paper/*` (sessions, replay `advance`, orders, positions, trades/journal, events, equity, finish, reset); server-enforced replay cursor; CORS adds PATCH. Rules in `docs/PAPER_TRADING.md`.
 - v1.5 (2026-12-04): research reports — `GET /research/reports`, `GET /research/reports/{id}`, `/{id}/html`, `/{id}/markdown`; error `REPORT_NOT_FOUND`. Generated from saved results only. Rules in `docs/REPORTS.md`.
+- v1.5.1 (2026-12-05): rebrand to QYNTRA — report download filenames are now `qyntra-report-{id}.html|md` (was `goldquant-report-…`); OpenAPI title "QYNTRA API". No route, schema or payload changes.

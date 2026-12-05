@@ -81,7 +81,7 @@ def test_html_report_is_self_contained_and_contains_saved_numbers(env):
                   "Benchmark comparison", "Overfitting and stability findings", "Limitations", "Conclusions"):
         assert title in h, title
     d = c.get(f"{P}/reports/{ids['optimize']}/html?download=1")
-    assert f'filename="goldquant-report-{ids["optimize"]}.html"' in d.headers["content-disposition"]
+    assert f'filename="qyntra-report-{ids["optimize"]}.html"' in d.headers["content-disposition"]
 
 
 def test_markdown_report_walk_forward(env):
@@ -89,7 +89,7 @@ def test_markdown_report_walk_forward(env):
     rid = ids["walk_forward"]
     r = c.get(f"{P}/reports/{rid}/markdown?download=1")
     assert r.headers["content-type"].startswith("text/markdown")
-    assert f"goldquant-report-{rid}.md" in r.headers["content-disposition"]
+    assert f"qyntra-report-{rid}.md" in r.headers["content-disposition"]
     md = r.text
     res = saved(root, rid)["result"]
     assert md.startswith("# EMA Crossover on XAUUSD H1: walk-forward report")

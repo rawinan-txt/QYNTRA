@@ -1,4 +1,4 @@
-# GoldQuant Lab — Research Methodology (Phase 3: Optimization & Overfitting)
+# QYNTRA — Research Methodology (Phase 3: Optimization & Overfitting)
 
 Owner: Lead Architect. Normative for `goldquant.research`. The wire format is `docs/API_CONTRACT.md` v1.3 ("Research"). Every evaluation uses the Phase 2 engine and its rules in `docs/BACKTESTING.md` without modification.
 

@@ -59,7 +59,7 @@ def parse_time(name: str, value: str) -> int:
 
 def create_app(service: MarketDataService | None = None, jobs: JobManager | None = None,
                paper: PaperService | None = None) -> FastAPI:
-    app = FastAPI(title="GoldQuant Lab API", version=__version__)
+    app = FastAPI(title="QYNTRA API", version=__version__)
     svc = service or MarketDataService()
     app.state.service = svc
     jobs = jobs or JobManager((svc.root or data_dir()) / "research")
@@ -257,7 +257,7 @@ def create_app(service: MarketDataService | None = None, jobs: JobManager | None
     REPORT_CSP = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'"
 
     def _disposition(download: int, rid: str, ext: str) -> dict:
-        return {"Content-Disposition": f'attachment; filename="goldquant-report-{rid}.{ext}"'} if download else {}
+        return {"Content-Disposition": f'attachment; filename="qyntra-report-{rid}.{ext}"'} if download else {}
 
     @app.get(f"{PREFIX}/research/reports")
     def reports_list():

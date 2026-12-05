@@ -1,4 +1,4 @@
-# GoldQuant Lab — Historical Paper Trading (Phase 4)
+# QYNTRA — Historical Paper Trading (Phase 4)
 
 Owner: Lead Architect. Normative for `goldquant.paper`. The wire format is `docs/API_CONTRACT.md` v1.4 ("Paper trading"). Conventions (contract size, BID/ASK, fill prices, SL/TP triggers) are the **same as `docs/BACKTESTING.md`** unless stated here.
 

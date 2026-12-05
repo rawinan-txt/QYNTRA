@@ -1,4 +1,4 @@
-# GoldQuant Lab — Cinematic Balanced design
+# QYNTRA — Cinematic Balanced design
 
 This is the visual and motion layer on top of the Modern FinTech design system (`docs/DESIGN_SYSTEM.md`). It is purely presentational: no API contract, calculation, backtest, research or paper-trading rule changes. It adds no new runtime dependency, external font, CDN or paid asset.
 

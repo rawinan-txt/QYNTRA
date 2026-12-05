@@ -1,4 +1,4 @@
-# GoldQuant Lab — Research Reports (Phase 5)
+# QYNTRA — Research Reports (Phase 5)
 
 Owner: Lead Architect. This document is normative for `goldquant.research.reports`. The wire format is in `docs/API_CONTRACT.md` v1.5 ("Research reports").
 
@@ -44,7 +44,7 @@ Owner: Lead Architect. This document is normative for `goldquant.research.report
 ```
 cd backend
 uv run python -m goldquant.research.reports --list
-uv run python -m goldquant.research.reports rj_184ee571                 # → data/reports/goldquant-report-rj_184ee571.html
+uv run python -m goldquant.research.reports rj_184ee571                 # → data/reports/qyntra-report-rj_184ee571.html
 uv run python -m goldquant.research.reports rj_184ee571 --format md --out report.md
 ```
 `data/reports/` is inside the gitignored `backend/data/`.

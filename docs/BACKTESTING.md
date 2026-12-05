@@ -1,4 +1,4 @@
-# GoldQuant Lab — Backtesting Methodology (Phase 2)
+# QYNTRA — Backtesting Methodology (Phase 2)
 
 Owner: Lead Architect. This document defines the **quantitative rules** of the engine. `docs/API_CONTRACT.md` (v1.1) defines the wire format. If they disagree, fix the doc first, then the code.
 

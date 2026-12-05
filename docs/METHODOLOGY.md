@@ -1,6 +1,6 @@
 # Methodology Summary
 
-This is a readable summary of how GoldQuant Lab simulates and evaluates strategies. The normative specifications are [`BACKTESTING.md`](BACKTESTING.md), [`RESEARCH.md`](RESEARCH.md) and [`PAPER_TRADING.md`](PAPER_TRADING.md). If this page disagrees with them, they win.
+This is a readable summary of how QYNTRA simulates and evaluates strategies. The normative specifications are [`BACKTESTING.md`](BACKTESTING.md), [`RESEARCH.md`](RESEARCH.md) and [`PAPER_TRADING.md`](PAPER_TRADING.md). If this page disagrees with them, they win.
 
 > Historical simulation only. Nothing here is investment advice, and no strategy in this project is claimed to be profitable or reliable.
 

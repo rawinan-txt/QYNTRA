@@ -91,11 +91,11 @@ function Hero({ active, dataset, children }: { active: boolean; dataset: Resourc
       <div className="gq-hairline absolute inset-x-0 top-0" aria-hidden="true" />
       <div className="grid lg:min-h-[300px] lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
         <div className="relative order-2 flex flex-col justify-center gap-4 p-5 sm:p-7 lg:order-1">
-          <p className="num text-[11px] font-medium uppercase tracking-[0.18em] text-primary">XAU/USD · historical research workbench</p>
+          <p className="num text-[11px] font-medium uppercase tracking-[0.18em] text-primary">QYNTRA · Quantitative Market Intelligence</p>
           <div>
-            <h2 id="overview-title" className="text-2xl font-semibold leading-tight tracking-tight text-text sm:text-[28px]">Research gold with discipline.</h2>
+            <h2 id="overview-title" className="text-2xl font-semibold leading-tight tracking-tight text-text sm:text-[28px]">Markets. Decoded.</h2>
             <p className="mt-2 max-w-xl text-[13px] leading-6 text-muted sm:text-sm">
-              Backtest rules on real stored candles, measure overfitting before trusting a result, and practise in a candle-by-candle replay with a simulated account.
+              Historical XAU/USD research: backtest rules on real stored candles, measure overfitting before trusting a result, and practise in a candle-by-candle replay with a simulated account.
             </p>
           </div>
           <dl className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">

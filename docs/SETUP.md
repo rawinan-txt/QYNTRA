@@ -16,8 +16,8 @@ Locked backend versions (`backend/uv.lock`): fastapi 0.165.1, uvicorn 0.55.0, pa
 ## 2. Install
 
 ```bash
-git clone <repo-url> goldquant-lab
-cd goldquant-lab/backend
+git clone <repo-url> qyntra
+cd qyntra/backend
 uv python install 3.13
 uv sync
 

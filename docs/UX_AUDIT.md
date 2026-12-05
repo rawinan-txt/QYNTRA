@@ -1,4 +1,4 @@
-# GoldQuant Lab — UX Audit (baseline `1360801`, 2026-12-04)
+# QYNTRA — UX Audit (baseline `1360801`, 2026-12-04)
 
 Method: I inspected the running app (real local data) at 375 / 768 / 1280 / 1920 px with headless Edge, read the frontend source, and traced each workflow end to end. At baseline, all four widths had no horizontal overflow and no console errors. Screenshots are kept locally, not committed.
 

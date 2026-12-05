@@ -44,5 +44,10 @@
 2. Charts in the HTML report are static SVG (downsampled to ≤ 600 points for display). The Markdown report has no charts.
 3. The main bundle is 428 kB (136 kB gzip), mostly lightweight-charts; Research and Paper load lazily.
 
+## Rebrand follow-ups (QYNTRA)
+1. `docs/screenshots/paper.png`, `paper-confirm.png`, `research-optimize.png` and `research-walkforward.png` still show the old "GoldQuant Lab" header. Recapturing them needs a QA paper session (or a holdout-touching research run), so they were left unchanged.
+2. Internal identifiers keep the old name for compatibility (`goldquant` package, `GOLDQUANT_*` env vars). Rename only with a deliberate, tested migration.
+3. The old folder `<projects>\goldquant-lab` is still on disk as a backup. Delete it manually once you no longer need it.
+
 ## Public portfolio note
 Never host the dataset publicly. A public demo should use screenshots or video, or require viewers to run ingestion locally.

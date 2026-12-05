@@ -1,4 +1,4 @@
-# GoldQuant Lab — Architecture
+# QYNTRA — Architecture
 
 A zero-budget XAU/USD quantitative research and **historical paper trading** platform. Nothing in this system places real orders.
 

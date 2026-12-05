@@ -303,7 +303,7 @@ def build(d: dict) -> dict:
 
 
 # ---------------------------------------------------------------- renderers
-DISCLAIMER = ("Personal, non-commercial historical research (GoldQuant Lab). Simulated results on historical data only; "
+DISCLAIMER = ("Personal, non-commercial historical research (QYNTRA). Simulated results on historical data only; "
               "not investment advice. No live prices, no real trading. Market data is not included or redistributed.")
 
 
@@ -427,7 +427,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("id", nargs="?", help="research job id, e.g. rj_184ee571")
     ap.add_argument("--list", action="store_true", help="list saved results")
     ap.add_argument("--format", choices=("html", "md"), default="html")
-    ap.add_argument("--out", help="output file (default: data/reports/goldquant-report-ID.EXT)")
+    ap.add_argument("--out", help="output file (default: data/reports/qyntra-report-ID.EXT)")
     a = ap.parse_args(argv)
     store = ReportStore(data_dir() / "research")
     if a.list or not a.id:
@@ -440,7 +440,7 @@ def main(argv: list[str] | None = None) -> int:
         print(ex.message)
         return 1
     text = render_html(d) if a.format == "html" else render_markdown(d)
-    out = Path(a.out) if a.out else data_dir() / "reports" / f"goldquant-report-{a.id}.{a.format}"
+    out = Path(a.out) if a.out else data_dir() / "reports" / f"qyntra-report-{a.id}.{a.format}"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(text, encoding="utf-8")
     print(f"Wrote {out}")

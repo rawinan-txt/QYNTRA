@@ -53,7 +53,7 @@ export default function App() {
   }, [])
 
   useEffect(() => {
-    document.title = `${WORKSPACE_LABEL[state.active]} · GoldQuant Lab`
+    document.title = `${WORKSPACE_LABEL[state.active]} · QYNTRA`
     if (first.current) {
       first.current = false
       return

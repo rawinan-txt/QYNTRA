@@ -1,4 +1,4 @@
-# GoldQuant Lab backend
+# QYNTRA backend
 
 Python 3.13 (uv-managed), FastAPI, pandas, pyarrow. Implements `docs/API_CONTRACT.md` v1.
 Historical research and paper trading only. Nothing here places real orders.

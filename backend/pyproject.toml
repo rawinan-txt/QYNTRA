@@ -1,7 +1,7 @@
 [project]
 name = "goldquant"
 version = "0.1.0"
-description = "GoldQuant Lab backend: XAU/USD historical research data and API"
+description = "QYNTRA backend (Python package goldquant): XAU/USD historical research data and API"
 requires-python = ">=3.13,<3.14"
 dependencies = [
     "fastapi>=0.165.1",

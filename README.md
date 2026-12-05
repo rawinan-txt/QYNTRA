@@ -1,8 +1,10 @@
-# GoldQuant Lab
+# QYNTRA
+
+**Markets. Decoded.** · Quantitative Market Intelligence Platform
 
 A personal quantitative research workbench for XAU/USD (gold). It ingests real historical candles, runs realistic-cost backtests, measures overfitting with chronological splits and walk-forward analysis, and replays history in a bar-by-bar paper-trading simulator. Everything runs locally on free, open-source tools.
 
-> **Disclaimer.** GoldQuant Lab is a strictly personal, non-commercial portfolio and research project. It uses **historical** data only: there are no live prices, no broker connection, no real orders and no real money. No result in this repository or in the app is investment advice, a prediction, or evidence that any strategy is profitable or reliable. Past performance does not predict future results.
+> **Disclaimer.** QYNTRA is a strictly personal, non-commercial portfolio and research project. It uses **historical** data only: there are no live prices, no broker connection, no real orders and no real money. No result in this repository or in the app is investment advice, a prediction, or evidence that any strategy is profitable or reliable. Past performance does not predict future results.
 
 ## Features
 
@@ -65,8 +67,8 @@ Details: [`ARCHITECTURE.md`](ARCHITECTURE.md). The wire format is defined first 
 Requirements: [uv](https://docs.astral.sh/uv/) and Node.js with npm. Full details and troubleshooting are in [`docs/SETUP.md`](docs/SETUP.md).
 
 ```bash
-git clone <repo-url> goldquant-lab
-cd goldquant-lab
+git clone <repo-url> qyntra
+cd qyntra
 
 # 1. Backend
 cd backend
@@ -83,7 +85,7 @@ uv run uvicorn goldquant.api.main:app --port 8000
 In a second terminal:
 
 ```bash
-cd goldquant-lab/frontend
+cd qyntra/frontend
 npm install
 npm run dev        # http://localhost:5173 (proxies /api to 127.0.0.1:8000)
 ```
@@ -103,8 +105,10 @@ Also: `npm run lint` and `npm run build` in `frontend/`. Backend tests need no n
 
 ## Project structure
 
+QYNTRA was formerly named GoldQuant Lab. The internal Python package (`goldquant`), the `GOLDQUANT_*` environment variables, API routes and data paths keep their original names for compatibility.
+
 ```
-goldquant-lab/
+qyntra/
   backend/
     src/goldquant/
       ingestion/   downloader, bi5 decoder, validation
