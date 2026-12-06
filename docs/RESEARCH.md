@@ -7,7 +7,7 @@ Owner: Lead Architect. Normative for `goldquant.research`. The wire format is `d
 ## 1. Dataset & provenance
 - Only the locally stored, validated Dukascopy BID candles via `MarketDataService.frame(symbol, timeframe)`, optionally filtered by `start`/`end` (inclusive, on candle open time). Call this range **R**, with `n` bars. No downloads.
 - Every result records: provider, `retrieved_at`, timeframe, `n`, first/last candle time, and a **dataset fingerprint** (`sha256` over the `ts, open, high, low, close` float64/int64 bytes of R, first 16 hex chars). The code version (`goldquant.__version__`) and the fully resolved request are stored too.
-- Results are written locally to `backend/data/research/{job_id}.json` (gitignored). They are derived from licensed data, so they are never committed or published.
+- Results are written locally to `backend/data/research/{job_id}.json` (gitignored). They are derived from third-party market data, so they are never committed or published.
 
 ## 2. Chronological splits (never shuffled)
 Bar-index split of R: `a = floor(n·train_pct/100)`, `b = a + floor(n·validation_pct/100)`.

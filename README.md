@@ -21,16 +21,13 @@ A personal quantitative research workbench for XAU/USD (gold). It ingests real h
 
 ## Screenshots
 
-Screenshots are captured from the app running on locally ingested data.
+![Overview](docs/screenshots/overview.png)
 
 | | |
 |---|---|
-| ![Overview](docs/screenshots/overview.png) Overview | ![Library](docs/screenshots/library.png) Research Library |
-| ![Terminal](docs/screenshots/terminal.png) Terminal chart | ![Backtest](docs/screenshots/backtest.png) Backtesting workspace |
-| ![Optimization](docs/screenshots/research-optimize.png) Research: optimization | ![Walk-forward](docs/screenshots/research-walkforward.png) Research: walk-forward |
-| ![Paper trading](docs/screenshots/paper.png) Historical paper trading | ![Report](docs/screenshots/report.png) Research report |
+| ![Gold coin close-up](docs/screenshots/overview-coin.png) Decorative 3D coin (raw WebGL in a Web Worker) | ![Overview on mobile](docs/screenshots/overview-mobile.png) Overview at 375 px |
 
-![Mobile layout](docs/screenshots/mobile.png)
+Only the Overview is shown. Screenshots of the Terminal, Backtesting, Research, Paper Trading and Library workspaces contain prices and results derived from third-party market data whose publication rights have not been confirmed, so they are not included. Run the app locally with your own ingested data to see them (see [`docs/DEMO.md`](docs/DEMO.md)).
 
 ## Architecture
 
@@ -150,7 +147,7 @@ Possible next steps: fill the data gap after 2026-09-30 for a fresh holdout, per
 
 - Market data is **not included** and **not redistributed**. Run the ingestion command to download it from the Dukascopy free historical datafeed for your own personal research, and check the provider's terms yourself.
 - `backend/data/` is gitignored. Do not commit or publish market data, research results derived from it, or `paper.db`.
-- For a public demo, use screenshots or video rather than hosting the dataset.
+- For a public demo, do not host the dataset. Screenshots or video that show prices or results derived from the data need the provider's permission; this repository only shows the decorative Overview.
 - No open-source license file has been chosen for this repository yet; until one is added, all rights are reserved by the author.
 
 ## Documentation

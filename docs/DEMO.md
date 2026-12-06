@@ -4,7 +4,7 @@ A guided tour of every workspace. It assumes you have followed [`SETUP.md`](SETU
 
 > Historical data only. Nothing here is a prediction, a recommendation or a real trade.
 
-Exact labels and layout may differ slightly from these descriptions as the UI evolves. Screenshots live in `docs/screenshots/`.
+Exact labels and layout may differ slightly from these descriptions as the UI evolves. Screenshots of these workspaces are not included in the repository because they show figures derived from third-party market data; run the app locally to follow along. `docs/screenshots/` only holds Overview images.
 
 ## 1. Terminal chart (about 45 s)
 
@@ -13,7 +13,6 @@ Exact labels and layout may differ slightly from these descriptions as the UI ev
 3. Move the crosshair: the legend shows UTC time and O/H/L/C.
 4. In the status bar, note the provenance: provider, retrieval time, coverage and "BID, UTC".
 
-![Terminal](screenshots/terminal.png)
 
 ## 2. Backtesting (about 1 min)
 
@@ -22,7 +21,6 @@ Exact labels and layout may differ slightly from these descriptions as the UI ev
 3. Read the metrics cards, the equity and drawdown charts, and the trade table. Check the assumptions and disclaimer text.
 4. Note the Buy/Sell markers on the candlestick chart, and that entries happen one candle after each signal.
 
-![Backtest](screenshots/backtest.png)
 
 Point to make: costs, SL-first and stop-out rules are all visible, and the result is one historical path, not evidence.
 
@@ -33,7 +31,6 @@ Point to make: costs, SL-first and stop-out rules are all visible, and the resul
 3. Read the experiment summary, leaderboard and parameter heatmap.
 4. Compare train, validation and test: degradation, Spearman correlation, neighbour stability, percentage of profitable candidates, the buy-and-hold benchmark and any regime or holdout-reuse warnings.
 
-![Optimization](screenshots/research-optimize.png)
 
 Point to make: the diagnostics exist to show how much of a good in-sample number is noise or regime.
 
@@ -43,7 +40,6 @@ Point to make: the diagnostics exist to show how much of a good in-sample number
 2. Inspect the folds and the stitched out-of-sample equity curve. The final holdout is excluded.
 3. Compare the out-of-sample result with the gold buy-and-hold benchmark.
 
-![Walk-forward](screenshots/research-walkforward.png)
 
 ## 5. Historical paper trading (about 1 min)
 
@@ -52,7 +48,6 @@ Point to make: the diagnostics exist to show how much of a good in-sample number
 3. Place a market order with optional SL/TP. It is pending until the next candle opens, then fills at that open.
 4. Watch positions, floating P&L, margin and equity. Close the position, then add a note in the journal.
 
-![Paper trading](screenshots/paper.png)
 
 Point to make: the server enforces the cursor, and the Terminal is unmounted here so full history is never loaded in the browser.
 
@@ -62,15 +57,13 @@ Point to make: the server enforces the cursor, and the Terminal is unmounted her
 2. The HTML report opens in a new tab. It is self-contained, with inline styles and charts, no scripts and no external assets. A Markdown version is also available.
 3. Use the browser's Print dialog and choose **Save as PDF**.
 
-![Report](screenshots/report.png)
 
-The same reports are available from the API: `GET /api/v1/research/reports`, `.../{id}/html` and `.../{id}/markdown` (see [`API_CONTRACT.md`](API_CONTRACT.md)). Reports contain figures derived from licensed data, so keep them private.
+The same reports are available from the API: `GET /api/v1/research/reports`, `.../{id}/html` and `.../{id}/markdown` (see [`API_CONTRACT.md`](API_CONTRACT.md)). Reports contain figures derived from third-party market data, so keep them private.
 
 ## Mobile
 
 The layout is responsive.
 
-![Mobile layout](screenshots/mobile.png)
 
 ## Talking points
 

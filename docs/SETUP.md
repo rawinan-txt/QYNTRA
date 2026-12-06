@@ -52,7 +52,7 @@ Data root: `backend/data/` (override with the environment variable `GOLDQUANT_DA
 |------|---------|
 | `backend/data/raw/XAUUSD/` | Cached raw Dukascopy files |
 | `backend/data/parquet/XAUUSD/H1.parquet`, `meta.json` | Validated candles and provenance |
-| `backend/data/research/{job_id}.json` | Completed research results (derived from licensed data: never publish) |
+| `backend/data/research/{job_id}.json` | Completed research results (derived from third-party market data: never publish) |
 | `backend/data/paper/paper.db` | Paper-trading SQLite database (personal, local) |
 
 ## 5. Run the app
@@ -91,7 +91,7 @@ Research is deterministic: the same request on the same dataset gives the same r
    - `GET /api/v1/research/reports` lists saved results.
    - `GET /api/v1/research/reports/{id}/html` returns a self-contained, print-ready HTML report. Open it in a browser and use Print, then Save as PDF.
    - `GET /api/v1/research/reports/{id}/markdown` returns the Markdown version. Add `?download=1` to either for a file download.
-5. Reports contain figures derived from licensed data. Keep them private; do not publish them with raw data.
+5. Reports contain figures derived from third-party market data whose redistribution terms are not confirmed. Keep them private.
 
 Jobs in progress live in memory and are lost on restart, but saved result files remain.
 
@@ -119,4 +119,4 @@ Jobs in progress live in memory and are lost on restart, but saved result files 
 
 ## 9. Licensing and data reminders
 
-Market data is for personal research, stored locally and never redistributed. `backend/data/` is gitignored; do not force-add it. Do not host the dataset publicly: for a public demo use screenshots or video.
+Market data is for personal research, stored locally and never redistributed. `backend/data/` is gitignored; do not force-add it. Do not host the dataset publicly. Screenshots or video showing prices or results derived from it also need the provider's permission.
