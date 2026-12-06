@@ -137,12 +137,14 @@ The publication candidate is a separate local clone. History was rewritten there
 - **Identity.** All 20 commits now use the GitHub noreply address for both author and committer. The name `rawinan-txt` (the GitHub username) was kept. Commit messages, order, and author and committer dates are unchanged (verified line by line).
 - **Logs.** `backend/ingest3.log` and `backend/ingest4.log` were removed from every commit with `git-filter-repo`. Their blobs no longer exist in the object store. Resolves P1-1.
 - **Paths.** The personal folder prefix was replaced with `<projects>\` in every commit. No personal paths, home directories or email addresses remain in any blob. Resolves P2-1.
-- **Screenshots (P1-6).** Only the Overview and coin images remain in the current tree. `overview.png` and `overview-fallback.png` were cropped above the panels that showed a research figure. The other nine screenshots, which showed prices, P&L or research results, were removed, and README/DEMO now explain why. **Earlier commits still contain those nine images**; see the remaining conditions below.
+- **Screenshots (P1-6).** Only the Overview and coin images remain in the current tree. `overview.png` and `overview-fallback.png` were cropped above the panels that showed a research figure. The other nine screenshots, which showed prices, P&L or research results, were removed, and README/DEMO now explain why. The nine images were then removed from every commit as well (42 historical blobs, none still in the object store).
 - **Wording (P2-3).** "Licensed data" was replaced with "third-party market data" in SETUP, RESEARCH, DEMO and backend/README.
 - **Licence.** Still All Rights Reserved; no licence file was added (P1-7).
 - **Checks.** `git fsck --full --strict` is clean, there are no remotes, and no market data, databases, research JSON, logs or secrets exist in any commit.
 
+- **Kept images: older versions checked.** All 12 historical versions of the four kept images were inspected. Seven older versions of `overview.png` and `overview-fallback.png` (before the final crop) show research figures from the Recent research and Paper sessions panels. Three show readable test Sharpe, test return, profitable folds and simulated equity; four show a partly cut-off profitable-folds line. They contain no personal information. The current versions, both `overview-mobile.png` versions and `overview-coin.png` are clean.
+
 Remaining conditions:
-1. Historical commits still contain the nine removed screenshots (derived prices and results). If the Dukascopy terms do not allow showing them, remove `docs/screenshots/` paths other than the four Overview images from history before the first push.
+1. Decide whether to replace the seven older `overview.png` / `overview-fallback.png` versions in history (for example, with the current cropped images) before the first push. Until then, this history should not be published if the data terms are unconfirmed.
 2. Confirm the Dukascopy terms.
 3. Create the GitHub repository and push yourself.

@@ -46,7 +46,7 @@
 3. Bundle (2026-12-06): main JS 89.52 kB gzip plus a separate lightweight-charts chunk (57.97 kB gzip) and CSS 9.47 kB gzip; Research, Paper and the hero load lazily.
 
 ## Rebrand follow-ups (QYNTRA)
-1. Done 2026-12-06: `paper-confirm.png` and `research-optimize.png` were recaptured on an isolated temporary data root (a throwaway session that was then deleted, plus a read-only view of the existing saved optimization; no holdout re-evaluation).
+1. Done 2026-12-06: workspace screenshots showing market-derived figures were removed from the public repository and its history. Only Overview and coin images remain.
 2. Internal identifiers keep the old name for compatibility (`goldquant` package, `GOLDQUANT_*` env vars). Rename only with a deliberate, tested migration.
 3. The old folder `<projects>\goldquant-lab` is still on disk as a backup. Delete it manually once you no longer need it.
 
