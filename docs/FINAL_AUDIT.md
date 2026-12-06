@@ -142,9 +142,8 @@ The publication candidate is a separate local clone. History was rewritten there
 - **Licence.** Still All Rights Reserved; no licence file was added (P1-7).
 - **Checks.** `git fsck --full --strict` is clean, there are no remotes, and no market data, databases, research JSON, logs or secrets exist in any commit.
 
-- **Kept images: older versions checked.** All 12 historical versions of the four kept images were inspected. Seven older versions of `overview.png` and `overview-fallback.png` (before the final crop) show research figures from the Recent research and Paper sessions panels. Three show readable test Sharpe, test return, profitable folds and simulated equity; four show a partly cut-off profitable-folds line. They contain no personal information. The current versions, both `overview-mobile.png` versions and `overview-coin.png` are clean.
+- **Kept images: older versions sanitised.** All 12 historical versions of the four kept images were inspected. Seven older versions of `overview.png` and `overview-fallback.png` (from before the final crop) showed research figures. Each was replaced in history with the current cropped, verified-clean image for the same path. All commits, messages, identities and dates were preserved, and the original blobs no longer exist in the object store. History now holds five clean image versions in total: `overview.png` ×1, `overview-fallback.png` ×1, `overview-coin.png` ×1 and `overview-mobile.png` ×2.
 
 Remaining conditions:
-1. Decide whether to replace the seven older `overview.png` / `overview-fallback.png` versions in history (for example, with the current cropped images) before the first push. Until then, this history should not be published if the data terms are unconfirmed.
-2. Confirm the Dukascopy terms.
-3. Create the GitHub repository and push yourself.
+1. Confirm the Dukascopy terms if you later want to publish screenshots that show prices or results.
+2. Create the GitHub repository and push yourself.
