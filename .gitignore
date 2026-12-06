@@ -1,6 +1,9 @@
 # Market data — never commit (no redistribution rights assumed)
 backend/data/
 
+# Logs (ingest logs contain local paths)
+*.log
+
 # Python
 __pycache__/
 *.pyc

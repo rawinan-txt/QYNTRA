@@ -43,10 +43,10 @@
 ## Phase 5 follow-ups
 1. Reports are generated from saved results only. Experiments run before Phase 5 already have files; failed or cancelled jobs produce none.
 2. Charts in the HTML report are static SVG (downsampled to ≤ 600 points for display). The Markdown report has no charts.
-3. The main bundle is 428 kB (136 kB gzip), mostly lightweight-charts; Research and Paper load lazily.
+3. Bundle (2026-12-06): main JS 89.52 kB gzip plus a separate lightweight-charts chunk (57.97 kB gzip) and CSS 9.47 kB gzip; Research, Paper and the hero load lazily.
 
 ## Rebrand follow-ups (QYNTRA)
-1. `docs/screenshots/paper-confirm.png` and `research-optimize.png` still show the old "GoldQuant Lab" header and pre-Obsidian-Champagne colours (`paper.png` and `research-walkforward.png` were recaptured read-only on 2026-12-05). Recapturing them needs a new QA paper order or a holdout-touching optimization view.
+1. Done 2026-12-06: `paper-confirm.png` and `research-optimize.png` were recaptured on an isolated temporary data root (a throwaway session that was then deleted, plus a read-only view of the existing saved optimization; no holdout re-evaluation).
 2. Internal identifiers keep the old name for compatibility (`goldquant` package, `GOLDQUANT_*` env vars). Rename only with a deliberate, tested migration.
 3. The old folder `<projects>\goldquant-lab` is still on disk as a backup. Delete it manually once you no longer need it.
 

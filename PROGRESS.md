@@ -168,3 +168,16 @@
   - Contrast table: `docs/DESIGN_SYSTEM.md`.
 - **Screenshots refreshed:** overview, overview-mobile, overview-fallback, terminal, backtest, mobile, library, research-walkforward and paper. This also clears the old "GoldQuant Lab" header from `paper.png` and `research-walkforward.png`.
 
+
+## 2026-12-06 — Final audit and GitHub readiness
+- Full report: `docs/FINAL_AUDIT.md`. Verdict: **READY WITH CONDITIONS**, with no P0 findings.
+- **Security:** the history scan found no secrets, credentials or market data in any commit.
+- **Verified:**
+  - Quant checks: 15/15 independent checks pass, the walk-forward window property check passes, and API OHLC matches an independent resample exactly.
+  - Paper API: 23/23 checks pass, covering the lifecycle and no-look-ahead.
+  - Browser e2e of all five workspaces ran on an isolated temporary data root. The user's `paper.db` and the 15 research files were verified unchanged by hash.
+- **Fixed:**
+  - The ingest logs are untracked and `*.log` is ignored.
+  - Two stale screenshots were recaptured.
+  - The README hero description and the case-study "open source" wording were corrected.
+- **Open (user decisions):** the commit author email, an optional history clean-up, the licence choice, and confirming the Dukascopy terms for the derived figures in the screenshots.

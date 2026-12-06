@@ -8,7 +8,7 @@ Backtests are easy to produce and easy to get wrong. Common failure modes are lo
 
 ## Goals and constraints
 
-- **Zero budget (0 THB / $0).** No paid APIs, hosting, databases or AI services. Everything is local and open source.
+- **Zero budget (0 THB / $0).** No paid APIs, hosting, databases or AI services. Everything runs locally and is built with free, open-source tooling. The repository itself has no open-source licence yet, and the market data is not open.
 - **Legal data.** Real XAU/USD candles only, from the Dukascopy free historical datafeed, for personal research, stored locally and never redistributed. The repository ignores `backend/data/`, and the docs tell readers to ingest it themselves.
 - **No fabricated data.** Tests use tiny hand-written candle fixtures that stay inside `tests/`.
 - **Honest outputs.** Disclaimers, a buy-and-hold benchmark, a regime warning, and an explicit list of limitations.

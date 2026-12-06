@@ -10,7 +10,7 @@ A personal quantitative research workbench for XAU/USD (gold). It ingests real h
 
 | Workspace | What it does |
 |-----------|--------------|
-| **Overview** | Landing workspace with an abstract, decorative WebGL visual (not market data), data coverage and status (historical, not live), quick-action cards, recent research and paper sessions. Built only from existing endpoints. |
+| **Overview** | Landing workspace with a decorative 3D gold coin (original Q emblem, rendered with raw WebGL in a Web Worker, SVG fallback and reduced-motion support; not market data), data coverage and status (historical, not live), quick-action cards, recent research and paper sessions. Built only from existing endpoints. |
 | **Terminal** | Candlestick chart (H1 / H4 / D1) from locally stored, validated Dukascopy BID data, with UTC crosshair legend and a data-provenance status bar. |
 | **Backtesting** | Run `ema_cross` or `rsi_reversion` with spread, slippage, commission, SL/TP, three sizing modes and a leverage cap. Equity and drawdown charts, full metrics, trade table and Buy/Sell markers on the chart. |
 | **Optimization & overfitting research** | Grid search over a chronological train / validation / test split. The selection is frozen before the holdout is evaluated once. Reports degradation, Spearman rank correlation, neighbour stability, percentage of profitable candidates, a regime warning and a buy-and-hold benchmark. |
